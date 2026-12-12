@@ -57,7 +57,7 @@ export const CONFIG = {
   objects: {
     rubik: {
       name: "Rubik's Cube",
-      first: "Two twists away from perfection...",
+      first: "Go ahead... solve it",
       lines: [
         "Every scrambled cube is just a solved cube that forgot who it was.",
         "A cube is just a donut. At least according to some topologists...",
@@ -65,7 +65,7 @@ export const CONFIG = {
     },
     guitar: {
       name: "Guitar",
-      first: "Whatever this does, it probably doesn't sound as nice as my song at 4AM.",
+      first: "Nothing better than Wonderwall at a party",
       lines: [
         "Six strings. Infinite regrets. One slightly out-of-tune G.",
         "A guitar is a box of wood that learned to feel things.",

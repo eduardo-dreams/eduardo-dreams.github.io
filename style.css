@@ -85,7 +85,7 @@ html, body {
 }
 
 #goodnight {
-  position: fixed; z-index: 10; left: 50%; bottom: calc(18vh + env(safe-area-inset-bottom));
+  position: fixed; z-index: 10; left: 50%; bottom: calc(6vh + env(safe-area-inset-bottom));
   transform: translateX(-50%); font-size: 14px; padding: 16px 22px;
   transition: opacity .8s ease, transform .8s ease; animation: nod 2.4s ease-in-out infinite;
 }

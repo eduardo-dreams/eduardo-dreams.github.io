@@ -590,7 +590,7 @@ export function buildRoom(scene) {
     g.fillStyle = '#a8322b'; g.fillRect(8, 17, 8, 2);
     g.fillStyle = '#e8dcc4'; g.fillRect(10, 7, 1, 3); g.fillRect(13, 6, 1, 4);
     g.fillStyle = '#d9a441'; [[3, 5], [20, 7], [4, 14], [19, 15], [12, 3]].forEach(([x, y]) => { g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); });
-    g.font = 'bold 6px monospace'; g.textAlign = 'center'; g.fillText('MAGIC', w / 2, 28); g.fillRect(4, 30, 16, 1);
+    g.font = 'bold 6px monospace'; g.textAlign = 'center'; g.fillText(CONFIG.labels.poster, w / 2, 28); g.fillRect(4, 30, 16, 1);
   });
   const show = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.82), lambert({ map: showTex }));
   show.position.set(W / 2 - 0.02, 1.6, 0.45); show.rotation.y = -Math.PI / 2; shell.add(show);

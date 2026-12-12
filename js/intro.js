@@ -35,7 +35,7 @@ export function createIntro({ renderer, roomScene, roomEye, onArrive }) {
   scene.add(camera);
   const CAM0 = new THREE.Vector3(0, 0.95, 2.1);
   const LOOK = new THREE.Vector3(0, 1.05, 0);
-  const BUBBLE = new THREE.Vector3(0.28, 2.05, 0.15);
+  const BUBBLE = new THREE.Vector3(0.28, 2.2, 0.1);
 
   // ---------- the sleeper ----------
   scene.add(new THREE.HemisphereLight('#7f8fc8', '#2a1a10', 0.7));
@@ -82,33 +82,53 @@ export function createIntro({ renderer, roomScene, roomEye, onArrive }) {
   const previewCam = new THREE.PerspectiveCamera(78, 1, 0.05, 30);
   previewCam.position.copy(roomEye);
   previewCam.lookAt(roomEye.x + 0.05, roomEye.y - 0.12, roomEye.z - 1);
+  // a wobbly, glowing dream blob: the edge ripples, the picture inside drifts like water
   const bubbleMat = new THREE.ShaderMaterial({
     uniforms: { map: { value: rt.texture }, uTime: { value: 0 }, uOpen: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
       uniform sampler2D map; uniform float uTime, uOpen; varying vec2 vUv;
       void main() {
-        vec2 c = vUv - 0.5; float r = length(c) * 2.0;
-        float ang = (1.0 - r) * 0.35 * sin(uTime * 0.6);
-        vec2 uv = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * c * (0.9 + 0.1 * r) + 0.5;
-        vec3 col = texture2D(map, uv).rgb;
-        col = mix(col, vec3(0.75, 0.82, 1.0), smoothstep(0.7, 1.0, r) * 0.55);
-        gl_FragColor = vec4(col, uOpen * (1.0 - smoothstep(0.93, 1.0, r)));
+        vec2 c = (vUv - 0.5) * 2.0;             // -1..1 across the quad
+        float r = length(c), a = atan(c.y, c.x);
+        // the edge: a circle that breathes and ripples in slow waves
+        float edge = 0.74 + 0.05 * sin(a * 3.0 + uTime * 0.9) + 0.035 * sin(a * 5.0 - uTime * 1.3)
+                   + 0.02 * sin(a * 8.0 + uTime * 2.1) + 0.02 * sin(uTime * 0.7);
+        float d = r / edge;                       // 1.0 on the edge
+        // dreamy, watery picture inside
+        vec2 w = c / 0.74;
+        w += 0.035 * vec2(sin(w.y * 4.0 + uTime * 1.2), sin(w.x * 3.5 - uTime * 1.1));
+        float ang = (1.0 - min(d, 1.0)) * 0.3 * sin(uTime * 0.5);
+        w = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * w * (0.9 + 0.1 * d);
+        vec3 col = texture2D(map, w * 0.5 + 0.5).rgb;
+        // soft milky haze towards the edge, a faint shimmer of colour
+        vec3 haze = mix(vec3(0.72, 0.78, 1.0), vec3(1.0, 0.86, 0.7), 0.5 + 0.5 * sin(a * 2.0 + uTime));
+        col = mix(col, haze, smoothstep(0.55, 1.0, d) * 0.6);
+        float inside = 1.0 - smoothstep(0.9, 1.0, d);
+        // a glowing, feathered rim and an outer halo that fades into the void
+        float rim = exp(-pow((d - 1.0) * 9.0, 2.0));
+        float halo = exp(-max(d - 1.0, 0.0) * 6.0) * step(1.0, d) * 0.35;
+        halo *= 1.0 - smoothstep(0.75, 0.98, max(abs(c.x), abs(c.y))); // fade out before the quad's edge
+        vec3 rimCol = vec3(0.86, 0.9, 1.0);
+        vec3 outCol = col * inside + rimCol * (rim * 0.9 + halo);
+        float alpha = clamp(inside + rim * 0.9 + halo, 0.0, 1.0);
+        gl_FragColor = vec4(outCol / max(alpha, 0.001), alpha * uOpen);
         #include <colorspace_fragment>
       }`,
     transparent: true, depthWrite: false,
   });
   const bubble = new THREE.Group();
-  bubble.add(new THREE.Mesh(new THREE.CircleGeometry(0.62, 48), bubbleMat));
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.66, 48), new THREE.MeshBasicMaterial({ color: '#e8ecff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
-  bubble.add(ring);
-  const halo = glow('#9fb0ff', 2.4, 0); bubble.add(halo);
+  const bubbleMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.75), bubbleMat);
+  bubbleMesh.renderOrder = 4; // after the little thought dots, so they sit behind it
+  bubble.add(bubbleMesh);
   bubble.position.copy(BUBBLE); bubble.scale.setScalar(0.0001);
   scene.add(bubble);
-  const thoughts = [[0.12, 1.28, 0.32, 0.045, 6.0], [0.2, 1.46, 0.28, 0.07, 6.4], [0.26, 1.66, 0.22, 0.1, 6.8]].map(([x, y, z, r, at]) => {
+  // little thought dots rising from his head, below the bubble
+  const thoughts = [[0.1, 1.17, 0.1, 0.04, 6.0], [0.17, 1.31, 0.1, 0.06, 6.4], [0.24, 1.47, 0.08, 0.08, 6.8]].map(([x, y, z, r, at]) => {
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(new THREE.CircleGeometry(r, 16), new THREE.MeshBasicMaterial({ color: '#f0f2ff', transparent: true, opacity: 0.9 })));
+    g.add(new THREE.Mesh(new THREE.CircleGeometry(r, 16), new THREE.MeshBasicMaterial({ color: '#f0f2ff', transparent: true, opacity: 0.9, depthWrite: false })));
     const gl = glow('#b8c4ff', r * 5, 0.5); g.add(gl);
+    g.children.forEach((m) => { m.renderOrder = 2; });
     g.position.set(x, y, z); g.scale.setScalar(0.0001); g.userData.at = at;
     scene.add(g); return g;
   });
@@ -134,14 +154,14 @@ export function createIntro({ renderer, roomScene, roomEye, onArrive }) {
   // ---------- timeline ----------
   let flight = null; // { start, onDone }
   let offset = 0; // skipping ahead shifts the intro's clock
-  const _v = new THREE.Vector3();
+  const _v = new THREE.Vector3(), _look = new THREE.Vector3();
 
   function update(t, dt) {
     t += offset;
     // camera: a slow drift around the sleeper
     if (!flight) {
-      camera.position.set(CAM0.x + Math.sin(t * 0.15) * 0.3, CAM0.y + Math.sin(t * 0.2) * 0.05 + smooth(5, 9, t) * 0.3, CAM0.z + smooth(4.5, 9, t) * 1.1);
-      camera.lookAt(LOOK.x, LOOK.y - 0.35 + smooth(5, 9, t) * 0.8, LOOK.z);
+      camera.position.set(CAM0.x + Math.sin(t * 0.15) * 0.3, CAM0.y + Math.sin(t * 0.2) * 0.05 + smooth(5, 9, t) * 0.3, CAM0.z + smooth(4.5, 9, t) * 1.3);
+      camera.lookAt(LOOK.x, LOOK.y - 0.35 + smooth(5, 9, t) * 0.9, LOOK.z);
     }
 
     if (rooster) {
@@ -192,11 +212,13 @@ export function createIntro({ renderer, roomScene, roomEye, onArrive }) {
     bubble.lookAt(camera.position);
     bubbleMat.uniforms.uTime.value = t;
     bubbleMat.uniforms.uOpen.value = open;
-    ring.material.opacity = open * 0.7;
-    halo.material.opacity = open * 0.35;
 
     // flight into the bubble, as soon as it is open
-    if (!flight && t >= FLIGHT_AT) flight = { start: t, onDone: onArrive, from: camera.position.clone(), fov: camera.fov };
+    if (!flight && t >= FLIGHT_AT) {
+      // remember where we were looking, so the turn towards the bubble is gradual
+      const look = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(camera.position.distanceTo(BUBBLE)).add(camera.position);
+      flight = { start: t, onDone: onArrive, from: camera.position.clone(), fov: camera.fov, look };
+    }
     let flying = 0;
     if (flight) {
       const p = Math.min(1, (t - flight.start) / 2.8);
@@ -204,7 +226,7 @@ export function createIntro({ renderer, roomScene, roomEye, onArrive }) {
       flying = p;
       _v.copy(BUBBLE).add(new THREE.Vector3(0, 0, 0.02));
       camera.position.copy(flight.from).lerp(_v, e);
-      camera.lookAt(BUBBLE);
+      camera.lookAt(_look.copy(flight.look).lerp(BUBBLE, smooth(0, 0.45, p)));
       camera.fov = flight.fov + (112 - flight.fov) * smooth(0.3, 1, p);
       camera.updateProjectionMatrix();
       if (p >= 1 && !flight.done) { flight.done = true; flight.onDone(); }

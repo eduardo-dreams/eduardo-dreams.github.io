@@ -98,7 +98,7 @@ const Z = new THREE.Vector3(0, 0, 1), Y = new THREE.Vector3(0, 1, 0), X = new TH
 
 function onOrientation(ev) {
   if (ev.alpha == null) return;
-  gyroAvailable = true;
+  if (!gyroAvailable) { gyroAvailable = true; if (mode === 'room') enableTilt(); }
   const d = Math.PI / 180;
   const orient = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * d;
   _e.set(ev.beta * d, ev.alpha * d, -ev.gamma * d, 'YXZ');
@@ -114,7 +114,6 @@ function onOrientation(ev) {
 function startGyro() {
   const listen = () => {
     window.addEventListener('deviceorientation', onOrientation);
-    setTimeout(() => { if (gyroAvailable) { setGyro(true); $('gyro').hidden = false; } }, 800);
   };
   if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
     // iPhone/iPad: the permission prompt may only appear after a tap, so ask on the first one
@@ -126,6 +125,9 @@ function startGyro() {
   }
 }
 
+// turn tilt-to-look on (once a sensor has answered) and show its toggle
+function enableTilt() { if (!gyroOn) setGyro(true); $('gyro').hidden = false; }
+
 function setGyro(on) {
   if (!on && gyroOn) {
     // hand the current view back to drag controls
@@ -133,7 +135,7 @@ function setGyro(on) {
     yaw = e.y; pitch = e.x;
   }
   gyroOn = on; needCalibrate = true;
-  $('gyro').textContent = `tilt: ${on ? 'on' : 'off'}`;
+  $('gyro').textContent = on ? CONFIG.labels.tiltOn : CONFIG.labels.tiltOff;
 }
 $('gyro').addEventListener('click', () => setGyro(!gyroOn));
 
@@ -199,10 +201,9 @@ function pickUp(it) {
   it.sparkle.visible = false;
   const lines = CONFIG.objects[it.key];
   let text = it.timesPicked === 0 ? lines.first : pickLine(it.key, lines.lines);
-  if (it.key === 'rubik' && rubik.isSolved()) text = CONFIG.cubeSolvedAgain;
   it.timesPicked++;
   say(text);
-  if (it.key === 'rubik' && !rubik.isSolved()) showHint(CONFIG.hints.cube);
+  if (it.key === 'rubik' && !rubik.isSolved() && CONFIG.hints.cube) showHint(CONFIG.hints.cube);
   else hideHint();
 }
 
@@ -324,6 +325,8 @@ function frame() {
 }
 canvas.classList.add('on');
 frame();
+document.title = CONFIG.labels.pageTitle;
+startGyro(); // listen during the intro already, so tilt is ready on arrival
 
 // ---------- intro -> room ----------
 // the intro flies into the dream bubble by itself; tapping during it skips ahead
@@ -336,8 +339,9 @@ function enterRoom() {
   lastTap = clock.elapsedTime;
   $('hud').hidden = false;
   $('hint').textContent = CONFIG.hints.look;
+  if (!CONFIG.hints.look) $('hint').classList.add('fade');
+  if (gyroAvailable) enableTilt(); // tilt is live the moment you arrive
   requestAnimationFrame(() => { flash.style.transition = 'opacity 1.1s ease'; flash.style.opacity = '0'; });
-  startGyro();
   setTimeout(() => sayLines(CONFIG.welcome), 1100);
   hintTimer = setTimeout(hideHint, 14000);
 }

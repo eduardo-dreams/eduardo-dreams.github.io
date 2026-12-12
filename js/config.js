@@ -9,19 +9,25 @@ export const CONFIG = {
     'Where am I...',
   ],
 
+  // Small labels.
+  labels: {
+    pageTitle: "Eduardo's Dream", // browser tab title
+    tiltOn: 'tilt: on',
+    tiltOff: 'tilt: off',
+    poster: 'NANI?', // the word on the magic poster
+  },
+
   // Small hint lines at the bottom of the screen.
   hints: {
-    look: 'drag or tilt your phone to look around \u00b7 tap things', // shown when you arrive in the room
-    cube: 'tap a face to twist it \u00b7 tap beside it to put it down', // shown while holding the cube
+    look: '', // shown when you arrive in the room (empty = no hint)
+    cube: '', // shown while holding the cube (empty = no hint)
   },
 
   // Seconds without any tap before the Rubik's cube starts to glow softly (until it is solved).
   cubeGlowAfter: 7,
 
   // Said when the cube is solved and the cloud with the code appears.
-  cubeSolved: 'Order from chaos! Look up. The dream has written something down for you.',
-  // Said when picking up the cube again after it is solved.
-  cubeSolvedAgain: 'Solved, perfect, and therefore slightly boring. The numbers are in the cloud.',
+  cubeSolved: 'Ohhh very impressive',
 
   // The 3D rooster (made in Blender, sources in assets/rooster/source). With url: null a simple stand-in is used.
   // `rig` (optional) says where the neck bends for nodding off, in model space after scaling
@@ -49,47 +55,42 @@ export const CONFIG = {
   objects: {
     rubik: {
       name: "Rubik's Cube",
-      first: 'Two twists away from perfection. Tap a face to turn it. Which of us is truly unsolved?',
+      first: "Two twists away from perfection...",
       lines: [
-        'Every scrambled cube is just a solved cube that forgot who it was.',
-        'Forty-three quintillion possibilities. You only need two of them.',
-        'To solve the cube, you must first become the cube. Or tap the right face.',
+        "Every scrambled cube is just a solved cube that forgot who it was.",
+        "A cube is just a donut. At least according to some topologists...",
       ],
     },
     guitar: {
-      name: 'Guitar',
-      first: 'The music is not in the notes. It is in the silence between your mistakes.',
+      name: "Guitar",
+      first: "Whatever this does, it probably doesn't sound as nice as my song at 4AM.",
       lines: [
-        'Six strings. Infinite regrets. One slightly out-of-tune G.',
-        'Every song is a love letter nobody asked for. Play it anyway.',
-        'A guitar is a box of wood that learned to feel things.',
+        "Six strings. Infinite regrets. One slightly out-of-tune G.",
+        "A guitar is a box of wood that learned to feel things.",
       ],
     },
     hat: {
-      name: 'Sombrero vueltiao',
-      first: 'A hat is merely a roof that has learned to travel.',
+      name: "Sombrero vueltiao",
+      first: "You do not wear the vueltiao. The vueltiao wears you.",
       lines: [
-        'Each braid is a circle. Each circle, a lap around the meaning of life.',
-        'Under this brim, even the sun must ask for permission.',
-        'You do not wear the vueltiao. The vueltiao wears you.',
+        "Each braid is a circle. Each circle, a lap around the meaning of life.",
+        "Under this brim, even the sun must ask for permission.",
       ],
     },
     magic: {
-      name: 'Magic tricks',
-      first: 'The greatest trick the cards ever pulled was letting you believe you chose.',
+      name: "Magic tricks",
+      first: "Nothing up my sleeve. I am a rooster. I have no sleeves.",
       lines: [
-        'Nothing up my sleeve. I am a rooster. I have no sleeves.',
-        'Reality is just a magic trick nobody has figured out yet.',
-        'Pick a card. Any card. The card already picked you.',
+        "The greatest trick the cards ever pulled was letting you believe you chose.",
+        "Reality is just a magic trick nobody has figured out yet.",
       ],
     },
     brain: {
-      name: 'Brain model',
-      first: 'The brain named itself. Think about that. Actually, do not. It will notice.',
+      name: "Brain model",
+      first: "The brain named itself. Think about that. Actually, do not. It will notice.",
       lines: [
-        'Eighty-six billion neurons, and still I forget why I walked into rooms.',
-        'Every thought you have ever had happened in here. Rent-free.',
-        'It weighs about as much as a bag of sugar. Considerably less sweet.',
+        "Eighty-six billion neurons, and still I forget why I walked into rooms.",
+        "It weighs about as much as a bag of sugar. Considerably less sweet.",
       ],
     },
   },

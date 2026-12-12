@@ -52,6 +52,7 @@ const HELD = {
   // the cube comes close and holds still, showing its front, right and top faces
   rubik:  { f: 0.8,  up: -0.06, tilt: 0.55, spin: 'fixed', spinAngle: -0.65, center: 0, hit: 0.2, scale: 1.3 },
   brain:  { f: 0.6,  up: 0.0,  tilt: 0.25, spin: 'full', center: 0.13, hit: 0.16, scale: 1.1 },
+  coffee: { f: 0.45, up: 0.15, tilt: 0.35, spin: 'sway', center: 0.14, hit: 0.22, scale: 1.1 },
   guitar: { f: 0.45, up: 0.0,  tilt: 0.0, spin: 'sway', center: 0.45, hit: 0.4,  scale: 1 },
   hat:    { f: 0.5,  up: 0.1,  tilt: 0.7, spin: 'full', center: 0.1,  hit: 0.42, scale: 1 },
   magic:  { f: 0.5,  up: 0.1,  tilt: 0.6, spin: 'sway', center: 0.12, hit: 0.38, scale: 1.2 },
@@ -125,19 +126,8 @@ function startGyro() {
   }
 }
 
-// turn tilt-to-look on (once a sensor has answered) and show its toggle
-function enableTilt() { if (!gyroOn) setGyro(true); $('gyro').hidden = false; }
-
-function setGyro(on) {
-  if (!on && gyroOn) {
-    // hand the current view back to drag controls
-    const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
-    yaw = e.y; pitch = e.x;
-  }
-  gyroOn = on; needCalibrate = true;
-  $('gyro').textContent = on ? CONFIG.labels.tiltOn : CONFIG.labels.tiltOff;
-}
-$('gyro').addEventListener('click', () => setGyro(!gyroOn));
+// tilt-to-look is simply always on once the phone's sensor answers (dragging still turns you too)
+function enableTilt() { if (!gyroOn) { gyroOn = true; needCalibrate = true; } }
 
 function updateCamera(time) {
   if (gyroOn && !needCalibrate) {
@@ -154,6 +144,7 @@ function updateCamera(time) {
 // pointer handling: drag to look, short tap to pick
 let down = null;
 canvas.addEventListener('pointerdown', (e) => {
+  if (mode !== 'room') return; // taps during the intro only skip ahead, they never touch the room
   down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), moved: 0 };
   canvas.setPointerCapture(e.pointerId);
 });

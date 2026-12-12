@@ -112,6 +112,39 @@ export function paintChickenPortrait(g, W, H) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { g.fillStyle = out[y][x]; g.fillRect(x, y, 1, 1); }
 }
 
+// an AeroPress on a mug next to a classic wooden hand grinder (one tappable object)
+function coffeeSet() {
+  const grp = new THREE.Group();
+  // grinder: wooden box, little drawer, metal hopper, crank
+  const grinder = new THREE.Group();
+  const woodG = lambert({ color: '#8a5a32' }), dark = lambert({ color: '#4a2e18' }), metal = lambert({ color: '#a8a8b0' }), brass = lambert({ color: '#c9a24a' });
+  const boxG = box(0.13, 0.12, 0.13, woodG); boxG.position.y = 0.06; grinder.add(boxG);
+  const drawer = box(0.09, 0.04, 0.005, dark); drawer.position.set(0, 0.04, 0.066); grinder.add(drawer);
+  const knobD = new THREE.Mesh(new THREE.SphereGeometry(0.008, 5, 4), brass); knobD.position.set(0, 0.04, 0.072); grinder.add(knobD);
+  const hopper = cyl(0.055, 0.04, 0.05, 10, metal); hopper.position.y = 0.145; grinder.add(hopper);
+  const beans = cyl(0.05, 0.05, 0.004, 10, lambert({ color: '#3a2010' })); beans.position.y = 0.168; grinder.add(beans);
+  const shaft = cyl(0.006, 0.006, 0.06, 5, metal); shaft.position.y = 0.19; grinder.add(shaft);
+  const arm = box(0.11, 0.008, 0.012, metal); arm.position.set(0.05, 0.22, 0); grinder.add(arm);
+  const handle = cyl(0.009, 0.009, 0.035, 6, dark); handle.position.set(0.1, 0.24, 0); grinder.add(handle);
+  grinder.rotation.y = 0.5;
+  grp.add(grinder);
+  // AeroPress standing on a mug
+  const press = new THREE.Group();
+  const mug = cyl(0.045, 0.04, 0.09, 10, lambert({ color: '#e8dcc4' })); mug.position.y = 0.045; press.add(mug);
+  const handleM = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.007, 4, 8), lambert({ color: '#e8dcc4' }));
+  handleM.position.set(0.05, 0.05, 0); press.add(handleM);
+  const cap = cyl(0.042, 0.042, 0.012, 10, lambert({ color: '#2a2a2e' })); cap.position.y = 0.096; press.add(cap);
+  const chamber = cyl(0.04, 0.04, 0.16, 10, lambert({ color: '#7a8088', emissive: '#1a1a20' })); chamber.position.y = 0.18; press.add(chamber);
+  const coffee = cyl(0.038, 0.038, 0.05, 10, lambert({ color: '#3a2010' })); coffee.position.y = 0.13; press.add(coffee);
+  const flange = cyl(0.062, 0.062, 0.01, 6, lambert({ color: '#6a7078' })); flange.position.y = 0.26; press.add(flange);
+  const plunger = cyl(0.036, 0.036, 0.09, 10, lambert({ color: '#3a3a40' })); plunger.position.y = 0.3; press.add(plunger);
+  const top = cyl(0.045, 0.045, 0.012, 10, lambert({ color: '#2a2a2e' })); top.position.y = 0.35; press.add(top);
+  const logo = box(0.03, 0.04, 0.002, lambert({ color: '#c0392b' })); logo.position.set(0, 0.2, 0.041); press.add(logo);
+  press.position.set(-0.21, 0, 0.04);
+  grp.add(press);
+  return grp;
+}
+
 function brainModel() {
   // an anatomical model of the human brain on a little stand
   const grp = new THREE.Group();
@@ -781,6 +814,14 @@ export function buildRoom(scene) {
   rubik.obj.rotation.y = 0.35;
   scene.add(rubik.obj);
   addItem('rubik', rubik.obj, 0.24);
+
+  // an AeroPress and a coffee grinder on the floor, to the left of the dresser
+  const coffeeKit = coffeeSet();
+  coffeeKit.position.set(-W / 2 + 0.32, 0, 1.13);
+  coffeeKit.rotation.y = Math.PI / 2 + 0.35; // facing into the room
+  coffeeKit.scale.setScalar(1.35);
+  scene.add(coffeeKit);
+  addItem('coffee', coffeeKit, 0.48);
 
   // the brain model on the dresser
   const brain = brainModel();

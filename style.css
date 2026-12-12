@@ -76,10 +76,6 @@ html, body {
   transition: opacity 1s;
 }
 #hint.fade { opacity: 0; }
-#gyro {
-  position: absolute; right: 12px; bottom: calc(46px + env(safe-area-inset-bottom));
-  pointer-events: auto;
-}
 
 /* faint animated film grain */
 #grain {

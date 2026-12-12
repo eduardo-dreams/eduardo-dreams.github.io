@@ -12,8 +12,6 @@ export const CONFIG = {
   // Small labels.
   labels: {
     pageTitle: "Eduardo's Dream", // browser tab title
-    tiltOn: 'tilt: on',
-    tiltOff: 'tilt: off',
     poster: 'NANI?', // the word on the magic poster
   },
 
@@ -83,6 +81,13 @@ export const CONFIG = {
       lines: [
         "The greatest trick the cards ever pulled was letting you believe you chose.",
         "Reality is just a magic trick nobody has figured out yet.",
+      ],
+    },
+    coffee: {
+      name: 'AeroPress and grinder',
+      first: 'All that to make one coffee??',
+      lines: [
+        'All that to make one coffee??',
       ],
     },
     brain: {

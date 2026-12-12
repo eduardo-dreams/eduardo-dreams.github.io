@@ -553,10 +553,38 @@ export function buildRoom(scene) {
       const bw = 0.04 + rand() * 0.04, bh = 0.26 + rand() * 0.14;
       const b = box(bw, bh, 0.22, lambert({ color: bookCols[(rand() * bookCols.length) | 0] }));
       b.position.set(x + bw / 2, y + 0.02 + bh / 2, 0); b.rotation.z = rand() < 0.1 ? 0.2 : 0;
+      b.userData.book = true;
       shelf.add(b); x += bw + 0.005;
     }
   });
   shelf.position.set(W / 2 - 0.17, 0, 1.6); shelf.rotation.y = -Math.PI / 2; shell.add(shelf);
+
+  // books on the half of the shelf that reaches into the void come loose and float off:
+  // the further back they stood, the further they drift. They leave the shell, so they
+  // don't dissolve with the shelf.
+  shelf.updateMatrixWorld(true);
+  const floatingBooks = [];
+  shelf.children.slice().forEach((b) => {
+    if (!b.userData.book) return;
+    const wp = b.getWorldPosition(new THREE.Vector3());
+    if (wp.z < 1.4) return;
+    scene.attach(b);
+    const a = Math.max(0.12, THREE.MathUtils.smoothstep(wp.z, 1.4, 2.1));
+    b.userData.float = {
+      a, base: b.position.clone(), baseRot: b.rotation.clone(), phase: rand() * 6, spin: (rand() - 0.5) * 0.8,
+      off: new THREE.Vector3(-0.1 - rand() * 0.5, -0.05 + rand() * 0.9, 0.2 + rand() * 1.5).multiplyScalar(a),
+    };
+    floatingBooks.push(b);
+  });
+  animated.push((t) => floatingBooks.forEach((b) => {
+    const f = b.userData.float;
+    b.position.copy(f.base).addScaledVector(f.off, 0.85 + 0.15 * Math.sin(t * 0.3 + f.phase));
+    b.position.y += Math.sin(t * 0.7 + f.phase) * 0.03 * (0.4 + f.a);
+    b.rotation.set(
+      f.baseRot.x + Math.sin(t * 0.4 + f.phase) * 0.6 * f.a,
+      f.baseRot.y + t * f.spin * f.a,
+      f.baseRot.z + Math.cos(t * 0.35 + f.phase) * 0.45 * f.a);
+  }));
 
   // ---------- warm fairy lights along the walls ----------
   const fairy = [];

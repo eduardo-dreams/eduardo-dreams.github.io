@@ -2,6 +2,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { CONFIG } from './config.js';
 import { buildRoom } from './room.js';
 import { drawRooster } from './rooster.js';
+import { createCodeCloud } from './codecloud.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -35,7 +36,8 @@ camera.position.copy(EYE);
 camera.rotation.order = 'YXZ';
 
 const room = buildRoom(scene);
-const { items } = room;
+const { items, rubik } = room;
+const cloud = createCodeCloud(scene, CONFIG.code, room.cloudRest);
 // soft light from the viewer so things you hold up are never in shadow
 const headlight = new THREE.PointLight('#ffe2c4', 1.4, 2.2, 1.2);
 camera.add(headlight);
@@ -44,11 +46,12 @@ scene.add(camera);
 // How each object behaves while held: fraction of the way to the camera,
 // extra lift, tilt toward the viewer, spin style, visual centre, hit radius, scale.
 const HELD = {
-  rubik:  { f: 0.55, up: 0.35, tilt: 0.5, spin: 'full', center: 0.08, hit: 0.28, scale: 1.3 },
+  // the cube comes close and holds still, showing its front, right and top faces
+  rubik:  { f: 0.8,  up: -0.06, tilt: 0.55, spin: 'fixed', spinAngle: -0.65, center: 0, hit: 0.2, scale: 1.3 },
+  brain:  { f: 0.6,  up: 0.0,  tilt: 0.25, spin: 'full', center: 0.13, hit: 0.16, scale: 1.1 },
   guitar: { f: 0.45, up: 0.0,  tilt: 0.0, spin: 'sway', center: 0.45, hit: 0.4,  scale: 1 },
   hat:    { f: 0.5,  up: 0.1,  tilt: 0.7, spin: 'full', center: 0.1,  hit: 0.42, scale: 1 },
   magic:  { f: 0.5,  up: 0.1,  tilt: 0.6, spin: 'sway', center: 0.12, hit: 0.38, scale: 1.2 },
-  note:   { f: 0.72, up: -0.05, tilt: 0.0, spin: 'sway', center: 0.0, hit: 0.16, scale: 1.3, upright: true },
 };
 
 // generous invisible hit spheres so small things are easy to tap on a phone
@@ -64,10 +67,9 @@ for (const it of items) {
   it.proxy = proxy;
   it.homeScale = it.obj.scale.clone();
   hitTargets.push(proxy);
-  if (it.key === 'note') { it.sparkle.visible = false; it.obj.renderOrder = 10; }
 }
 const byKey = Object.fromEntries(items.map((it) => [it.key, it]));
-window.__dream = { camera, items, THREE }; // handy for debugging in the console
+window.__dream = { camera, items, THREE, rubik }; // handy for debugging in the console
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
@@ -168,49 +170,53 @@ canvas.addEventListener('pointercancel', () => { down = null; });
 
 // ---------- picking things up ----------
 const ray = new THREE.Raycaster();
-const stack = []; // things currently held; the note can be held while the cube floats
+const stack = []; // things currently held (one at a time)
 const top = () => stack[stack.length - 1];
-// the note can only be reached while the cube is lifted off it
-const tappable = (it) => it.key !== 'note' || byKey.rubik.held;
 
 function tap(x, y) {
   ray.setFromCamera(new THREE.Vector2((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1), camera);
-  const hits = ray.intersectObjects(hitTargets.filter((p) => tappable(p.userData.item)), false);
-  const it = hits.length ? hits[0].object.userData.item : null;
-  if (top() && (!it || it.held)) {
-    // tapping empty space or anything held puts things back, topmost first
-    const target = it || top();
-    while (stack.length && top() !== target) putDown(top());
-    putDown(target);
-    return;
+  // while the cube is held up close, tapping one of its faces twists that face
+  const cubeItem = byKey.rubik;
+  if (cubeItem.held && cubeItem.t > 0.95) {
+    const cubeHits = ray.intersectObjects(rubik.cubies, true);
+    if (cubeHits.length && rubik.twistFromHit(cubeHits[0])) return;
   }
+  const hits = ray.intersectObjects(hitTargets, false);
+  const it = hits.length ? hits[0].object.userData.item : null;
+  if (top() && (!it || it.held)) { putDown(top()); return; } // tapping empty space or the held thing puts it back
   if (it) pickUp(it);
 }
 
 function pickUp(it) {
-  const keepCube = it.key === 'note' && top() === byKey.rubik;
-  if (!keepCube) while (stack.length) putDown(top());
+  while (stack.length) putDown(top());
   stack.push(it); it.held = true; it.spin = 0;
   it.sparkle.visible = false;
-  hideHint();
   const lines = CONFIG.objects[it.key];
-  const text = it.timesPicked === 0 ? lines.first : pickLine(it.key, lines.lines);
+  let text = it.timesPicked === 0 ? lines.first : pickLine(it.key, lines.lines);
+  if (it.key === 'rubik' && rubik.isSolved()) text = CONFIG.cubeSolvedAgain;
   it.timesPicked++;
   say(text);
-  // once the cube is up, let the note glint
-  if (it.key === 'rubik' && byKey.note.timesPicked === 0) {
-    setTimeout(() => { if (byKey.rubik.held && !byKey.note.timesPicked) byKey.note.sparkle.visible = true; }, 600);
-  }
+  if (it.key === 'rubik' && !rubik.isSolved()) showHint('tap a face to twist it · tap beside it to put it down');
+  else hideHint();
 }
 
 function putDown(it) {
   it.held = false;
   stack.splice(stack.indexOf(it), 1);
   if (it.key === 'rubik') {
-    if (byKey.note.held) putDown(byKey.note);
-    byKey.note.sparkle.visible = false;
+    hideHint();
+    // an unsolved cube quietly rearranges itself back to two twists away once it lands
+    if (!rubik.isSolved() && rubik.moves() > 0) it.needsReset = true;
   }
 }
+
+rubik.onSolved = () => {
+  hideHint();
+  setTimeout(() => {
+    cloud.show(rubik.obj.getWorldPosition(new THREE.Vector3()), clock.elapsedTime);
+    say(CONFIG.cubeSolved);
+  }, 450);
+};
 
 const lastLine = {};
 function pickLine(key, lines) {
@@ -229,6 +235,7 @@ function animateItems(dt, time) {
     const s = it.t * it.t * (3 - 2 * it.t); // smoothstep
     if (it.t === 0) {
       it.obj.position.copy(it.home); it.obj.quaternion.copy(it.homeQuat); it.obj.scale.copy(it.homeScale);
+      if (it.needsReset) { rubik.reset(); it.needsReset = false; }
       continue;
     }
     // target position: part of the way toward the eye, lifted a little
@@ -239,7 +246,9 @@ function animateItems(dt, time) {
     // target rotation: face the viewer, tilt, spin
     if (it.held) it.spin += dt;
     const face = Math.atan2(camera.position.x - _v.x, camera.position.z - _v.z);
-    const spin = cfg.spin === 'full' ? it.spin * 1.2 : Math.sin(it.spin * 1.5) * 0.35;
+    const spin = cfg.spin === 'full' ? it.spin * 1.2
+      : cfg.spin === 'fixed' ? cfg.spinAngle + Math.sin(it.spin * 0.8) * 0.04
+      : Math.sin(it.spin * 1.5) * 0.35;
     _tq.setFromAxisAngle(Y, face)
       .multiply(_q.setFromAxisAngle(X, cfg.tilt))
       .multiply(_q2.setFromAxisAngle(Y, spin));
@@ -274,6 +283,7 @@ function say(text) {
 
 let hintTimer = null;
 function hideHint() { clearTimeout(hintTimer); $('hint').classList.add('fade'); }
+function showHint(text) { clearTimeout(hintTimer); $('hint').textContent = text; $('hint').classList.remove('fade'); }
 
 // ---------- loop ----------
 const clock = new THREE.Clock();
@@ -282,7 +292,9 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
   updateCamera(time);
   animateItems(dt, time);
+  rubik.update(dt);
   room.update(time);
+  cloud.update(time, camera);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }

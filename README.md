@@ -1,6 +1,6 @@
 # A rooster's dream
 
-A small gift website you reach by scanning a QR code. A pixel rooster is asleep and dreaming. You enter his dream: a low-poly, PS2-style room full of objects that belong to the gift's recipient. You stand at the back of a small room whose back wall has dissolved into a starry void, with the door floating out there. Look around by tilting the phone (or dragging). Tap an object to pick it up, and the rooster pops in to shout something pseudo-intellectual about it. The code for the gift's lock is on a note hidden under the Rubik's cube.
+A small gift website you reach by scanning a QR code. A pixel rooster is asleep and dreaming. You enter his dream: a low-poly, PS2-style room full of objects that belong to the gift's recipient. You stand at the back of a small room whose back wall has dissolved into a starry void, with the door floating out there. Look around by tilting the phone (or dragging). Tap an object to pick it up, and the rooster pops in to shout something pseudo-intellectual about it. The Rubik's cube is two twists from solved (tap a face to turn it: right face, then top face). Solving it makes a dream cloud rise with the code for the gift's lock. Putting the cube down unsolved resets it to two twists away.
 
 ![Preview](docs/preview.png)
 
@@ -24,7 +24,7 @@ The phone's gyroscope only works over **HTTPS** (GitHub Pages is fine). Locally,
 
 Everything personal is in `js/config.js`:
 
-- `code`: the three digits on the hidden note (must match the real lock)
+- `code`: the three digits shown in the cloud when the cube is solved (must match the real lock)
 - intro texts and the rooster's welcome line
 - the rooster's lines for each object (`first` is said on the first pickup, then a random one from `lines`)
 - `roosterImages`: drop in real pixel art when it exists
@@ -39,6 +39,8 @@ Everything personal is in `js/config.js`:
 | `js/main.js` | renderer, gyro/drag look-around, tap to pick up, rooster talking |
 | `js/room.js` | the room and all objects, built in code (no model files yet) |
 | `js/effects.js` | the room dissolving into the void, fake light rays, starry void sky |
+| `js/rubik.js` | the turnable Rubik's cube (27 pieces, tap a face to twist, solved check) |
+| `js/codecloud.js` | the dream cloud with the code that appears when the cube is solved |
 | `js/outside.js` | the night town seen through the window: houses, church, wax palms, mountains, floating lanterns |
 | `js/util.js` | small shared helpers (pixel textures, glow sprites) |
 | `js/rooster.js` | placeholder pixel rooster drawn from a character map |

@@ -7,6 +7,7 @@ import { drawRooster } from './rooster.js';
 import { meltAll, lightShaft, lightCone, voidSky, MELT } from './effects.js';
 import { canvasTex, rand, lambert, box, cyl, glow } from './util.js';
 import { buildOutside } from './outside.js';
+import { createRubik } from './rubik.js';
 
 // ---------- textures ----------
 const woodFloor = canvasTex(64, 64, (g, w, h) => {
@@ -48,41 +49,70 @@ const rugTex = canvasTex(32, 48, (g, w, h) => {
 });
 
 // ---------- objects ----------
-function rubikCube() {
-  const colors = ['#e8e8e8', '#f2d22e', '#d8322b', '#f07a22', '#2c63c9', '#2f9e4a'];
-  const mats = [];
-  for (let f = 0; f < 6; f++) {
-    mats.push(lambert({
-      map: canvasTex(24, 24, (g) => {
-        g.fillStyle = '#111'; g.fillRect(0, 0, 24, 24);
-        for (let i = 0; i < 9; i++) {
-          // mostly the face's colour, a little scrambled
-          const c = rand() < 0.55 ? colors[f] : colors[(rand() * 6) | 0];
-          g.fillStyle = c; g.fillRect(1 + (i % 3) * 8, 1 + ((i / 3) | 0) * 8, 6, 6);
-        }
-      }),
-    }));
-  }
-  const s = 0.16;
-  const m = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), mats);
-  m.position.y = s / 2;
-  const grp = new THREE.Group(); grp.add(m);
-  grp.rotation.y = 0.35;
+function brainModel() {
+  // an anatomical model of the human brain on a little stand
+  const grp = new THREE.Group();
+  const folds = canvasTex(32, 32, (g) => {
+    g.fillStyle = '#e3a7a2'; g.fillRect(0, 0, 32, 32);
+    g.fillStyle = '#b06b72';
+    for (let y = 1; y < 32; y += 4) for (let x = 0; x < 32; x++) g.fillRect(x, y + Math.round(Math.sin(x * 0.7 + y) * 1.4), 1, 1);
+    for (let x = 3; x < 32; x += 7) for (let y = 0; y < 32; y++) if ((y + x) % 9 < 4) g.fillRect(x + Math.round(Math.sin(y * 0.8) * 1.2), y, 1, 1);
+  });
+  const brain = lambert({ map: folds });
+  const inner = new THREE.Group();
+  [-1, 1].forEach((side) => {
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 9), brain);
+    h.scale.set(0.8, 0.76, 1.12); h.position.set(side * 0.036, 0, 0); inner.add(h);
+  });
+  const cere = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 6), lambert({
+    map: canvasTex(16, 16, (g) => { g.fillStyle = '#d49098'; g.fillRect(0, 0, 16, 16); g.fillStyle = '#9a5a64'; for (let y = 0; y < 16; y += 2) g.fillRect(0, y, 16, 1); }),
+  }));
+  cere.scale.set(1.5, 0.72, 0.9); cere.position.set(0, -0.042, -0.06); inner.add(cere);
+  const stem = cyl(0.016, 0.012, 0.07, 6, lambert({ color: '#d4a098' })); stem.position.set(0, -0.075, -0.028); stem.rotation.x = 0.3; inner.add(stem);
+  const rod = cyl(0.006, 0.006, 0.05, 5, lambert({ color: '#a0a0a8' })); rod.position.set(0, -0.12, -0.03); inner.add(rod);
+  const base = cyl(0.07, 0.078, 0.018, 12, lambert({ color: '#4a3020' })); base.position.set(0, -0.153, -0.01); inner.add(base);
+  inner.position.y = 0.162;
+  grp.add(inner);
   return grp;
 }
 
-function codeNote() {
-  const tex = canvasTex(48, 48, (g, w, h) => {
-    g.fillStyle = '#fff3c4'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#c9b77a'; for (let y = 10; y < h; y += 8) g.fillRect(2, y, w - 4, 1);
-    g.fillStyle = '#c0261d';
-    g.font = 'bold 15px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(CONFIG.code.join(' '), w / 2, h / 2 + 1);
+// floating chess pieces, a board and dice for the void
+function boardGame() {
+  const pieces = [];
+  const prof = (pts) => pts.map(([x, y]) => new THREE.Vector2(x, y));
+  const shapes = {
+    pawn: prof([[0, 0], [0.05, 0], [0.05, 0.015], [0.035, 0.025], [0.018, 0.075], [0.03, 0.085], [0.017, 0.092], [0.03, 0.105], [0.032, 0.12], [0.022, 0.138], [0, 0.145]]),
+    rook: prof([[0, 0], [0.055, 0], [0.055, 0.02], [0.04, 0.03], [0.033, 0.12], [0.05, 0.13], [0.05, 0.175], [0.035, 0.175], [0.035, 0.16], [0, 0.16]]),
+    bishop: prof([[0, 0], [0.052, 0], [0.052, 0.018], [0.036, 0.03], [0.02, 0.12], [0.034, 0.13], [0.02, 0.14], [0.032, 0.17], [0.02, 0.205], [0.008, 0.215], [0, 0.22]]),
+    queen: prof([[0, 0], [0.058, 0], [0.058, 0.02], [0.04, 0.035], [0.022, 0.15], [0.04, 0.16], [0.026, 0.17], [0.045, 0.22], [0.02, 0.23], [0.012, 0.245], [0, 0.25]]),
+    king: prof([[0, 0], [0.06, 0], [0.06, 0.02], [0.042, 0.035], [0.024, 0.17], [0.042, 0.18], [0.028, 0.19], [0.04, 0.24], [0, 0.245]]),
+  };
+  const cream = lambert({ color: '#e8dcc4' }), ebony = lambert({ color: '#2a2420' });
+  const make = (kind, mat) => {
+    const grp = new THREE.Group();
+    if (kind === 'knight') {
+      const base = new THREE.Mesh(new THREE.LatheGeometry(shapes.pawn.slice(0, 5), 8), mat); grp.add(base);
+      const neck = box(0.05, 0.11, 0.035, mat); neck.position.set(0, 0.12, 0); neck.rotation.z = 0.25; grp.add(neck);
+      const head = box(0.07, 0.04, 0.035, mat); head.position.set(-0.03, 0.165, 0); head.rotation.z = -0.35; grp.add(head);
+      const ear = box(0.015, 0.03, 0.02, mat); ear.position.set(0.012, 0.19, 0); grp.add(ear);
+    } else {
+      grp.add(new THREE.Mesh(new THREE.LatheGeometry(shapes[kind], 8), mat));
+      if (kind === 'king') { const v = box(0.014, 0.06, 0.014, mat); v.position.y = 0.27; const h = box(0.04, 0.014, 0.014, mat); h.position.y = 0.275; grp.add(v, h); }
+    }
+    grp.scale.setScalar(2.2);
+    return grp;
+  };
+  ['king', 'queen', 'knight', 'rook', 'bishop', 'pawn', 'pawn', 'knight', 'rook', 'pawn'].forEach((k, i) => pieces.push(make(k, i % 2 ? ebony : cream)));
+  const boardTex = canvasTex(8, 8, (g) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? '#2a2420' : '#d8c8a8'; g.fillRect(x, y, 1, 1); } });
+  const board = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.03, 0.8), [lambert({ color: '#5a3a20' }), lambert({ color: '#5a3a20' }), lambert({ map: boardTex }), lambert({ color: '#5a3a20' }), lambert({ color: '#5a3a20' }), lambert({ color: '#5a3a20' })]);
+  pieces.push(board);
+  const dieTex = (n) => canvasTex(9, 9, (g) => {
+    g.fillStyle = '#f0ece0'; g.fillRect(0, 0, 9, 9); g.fillStyle = '#a8322b';
+    const pips = { 1: [[4, 4]], 2: [[2, 2], [6, 6]], 3: [[2, 2], [4, 4], [6, 6]], 4: [[2, 2], [6, 2], [2, 6], [6, 6]], 5: [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]], 6: [[2, 2], [6, 2], [2, 4], [6, 4], [2, 6], [6, 6]] }[n];
+    pips.forEach(([x, y]) => g.fillRect(x, y, 1, 1));
   });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.13),
-    lambert({ map: tex, polygonOffset: true, polygonOffsetFactor: -2 }));
-  m.rotation.x = -Math.PI / 2;
-  return m;
+  for (let d = 0; d < 2; d++) pieces.push(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), [1, 6, 2, 5, 3, 4].map((n) => lambert({ map: dieTex(n) }))));
+  return pieces;
 }
 
 function guitar() {
@@ -409,9 +439,10 @@ export function buildRoom(scene) {
       g.fillStyle = '#b8a07a'; g.fillRect(x, tp, 1, 26 - tp);
       g.fillStyle = '#2f6a4a'; g.fillRect(x - 2, tp, 5, 1); g.fillRect(x - 1, tp - 1, 3, 1); g.fillRect(x - 3, tp + 1, 2, 1); g.fillRect(x + 2, tp + 1, 2, 1);
     });
-    g.fillStyle = '#f2d22e'; g.fillRect(0, 27, w, 3);
-    g.fillStyle = '#1f4f8a'; g.fillRect(0, 30, w, 2);
-    g.fillStyle = '#c0261d'; g.fillRect(0, 32, w, 2);
+    // a strip of valley meadow along the bottom
+    g.fillStyle = '#4a7a58'; g.fillRect(0, 26, w, h - 26);
+    g.fillStyle = '#6a9a6a'; for (let x = 0; x < w; x += 3) g.fillRect(x + (x % 2), 28 + (x % 4), 1, 1);
+    g.fillStyle = '#d8c8a8'; for (let y = 26; y < h; y++) g.fillRect(9 + Math.round((y - 26) * 0.6), y, 2, 1); // a little path
   });
   const travel = new THREE.Group();
   travel.add(new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.88), lambert({ map: travelTex })));
@@ -431,6 +462,29 @@ export function buildRoom(scene) {
     plant.add(l);
   }
   plant.position.set(W / 2 - 0.3, 0, FRONT + 0.3); shell.add(plant);
+
+  // a pile of books on the floor next to the plant
+  const pile = new THREE.Group();
+  const pileCols = ['#8a3a2a', '#2e4a6b', '#c9a24a', '#4a6b4a', '#5a3a6a', '#e8dcc4', '#b5523a'];
+  const pageMat = lambert({ color: '#efe6d0' });
+  let py = 0;
+  for (let i = 0; i < 8; i++) {
+    const h = 0.035 + rand() * 0.03, w = 0.2 + rand() * 0.09, d = 0.15 + rand() * 0.05;
+    const b = new THREE.Group();
+    const cover = box(w, h, d, lambert({ color: pileCols[i % pileCols.length] }));
+    const pages = box(w - 0.012, h - 0.01, d + 0.002, pageMat); pages.position.x = 0.007;
+    b.add(cover, pages);
+    b.position.set((rand() - 0.5) * 0.05, py + h / 2, (rand() - 0.5) * 0.05);
+    b.rotation.y = (rand() - 0.5) * 0.6;
+    pile.add(b); py += h;
+  }
+  const lean = box(0.04, 0.26, 0.18, lambert({ color: '#2e4a6b' })); lean.position.set(0.19, 0.125, 0.02); lean.rotation.z = 0.28; pile.add(lean);
+  const lean2 = box(0.035, 0.22, 0.16, lambert({ color: '#c9a24a' })); lean2.position.set(0.23, 0.105, -0.02); lean2.rotation.z = 0.32; pile.add(lean2);
+  const open = new THREE.Group(); // one lying open in front of the pile
+  [-1, 1].forEach((sd) => { const pg = box(0.12, 0.012, 0.17, pageMat); pg.position.x = sd * 0.06; pg.rotation.z = -sd * 0.08; open.add(pg); });
+  const spine = box(0.25, 0.006, 0.18, lambert({ color: '#8a3a2a' })); spine.position.y = -0.008; open.add(spine);
+  open.position.set(-0.05, 0.01, 0.24); open.rotation.y = 0.3; pile.add(open);
+  pile.position.set(1.22, 0, FRONT + 0.4); pile.rotation.y = -0.3; shell.add(pile);
 
   const amp = new THREE.Group();
   const ampBody = box(0.42, 0.4, 0.24, lambert({ color: '#2a2630' })); ampBody.position.y = 0.2;
@@ -468,20 +522,6 @@ export function buildRoom(scene) {
     grp.position.set(W / 2 - 0.03, y, z); grp.rotation.y = -Math.PI / 2; shell.add(grp);
   });
 
-  const pennant = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([
-    new THREE.Vector3(0, 0.25, 0), new THREE.Vector3(0, -0.25, 0), new THREE.Vector3(0.8, 0, 0),
-  ]), lambert({
-    side: THREE.DoubleSide,
-    map: canvasTex(4, 4, (g) => {
-      g.fillStyle = '#f2d22e'; g.fillRect(0, 0, 4, 2);
-      g.fillStyle = '#1f4f8a'; g.fillRect(0, 2, 4, 1);
-      g.fillStyle = '#c0261d'; g.fillRect(0, 3, 4, 1);
-    }),
-  }));
-  pennant.geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0.5], 2));
-  pennant.geometry.computeVertexNormals();
-  pennant.position.set(W / 2 - 0.02, 2.15, -0.3); pennant.rotation.y = -Math.PI / 2;
-  shell.add(pennant);
 
   const showTex = canvasTex(24, 34, (g, w, h) => {
     g.fillStyle = '#2a1e3a'; g.fillRect(0, 0, w, h);
@@ -621,6 +661,16 @@ export function buildRoom(scene) {
     m.userData.phase = rand() * 6;
     scene.add(m); debris.push(m);
   }
+  // the pieces of a board game drifting through the void
+  boardGame().forEach((m, i) => {
+    m.position.set(-2.4 + (i % 6) * 0.95 + rand() * 0.3, 0.3 + rand() * 2.4, 2.9 + rand() * 4.2);
+    m.rotation.set(rand() * 6, rand() * 6, rand() * 6);
+    m.userData.spin = new THREE.Vector3(rand() - 0.5, rand() - 0.5, rand() - 0.5).multiplyScalar(0.5);
+    m.userData.base = m.position.clone();
+    m.userData.phase = rand() * 6;
+    scene.add(m); debris.push(m);
+  });
+
   // a melting clock among them
   const clockTex = canvasTex(24, 24, (g) => {
     g.fillStyle = '#f0e6cc'; g.fillRect(0, 0, 24, 24);
@@ -665,16 +715,20 @@ export function buildRoom(scene) {
 
   const deskWorld = (x, z) => new THREE.Vector3(desk.position.x + x, deskTopY, desk.position.z + z);
 
-  const cube = rubikCube();
-  cube.position.copy(deskWorld(0.05, 0.05));
-  scene.add(cube);
-  addItem('rubik', cube, 0.32);
+  // the Rubik's cube: two twists away from solved (see rubik.js)
+  const rubik = createRubik(0.16);
+  rubik.obj.position.copy(deskWorld(0.05, 0.05)).add(new THREE.Vector3(0, 0.08, 0));
+  rubik.obj.rotation.y = 0.35;
+  scene.add(rubik.obj);
+  addItem('rubik', rubik.obj, 0.24);
 
-  const note = codeNote();
-  note.position.copy(deskWorld(0.05, 0.05)).add(new THREE.Vector3(0, 0.002, 0));
-  note.rotation.z = 0.35;
-  scene.add(note);
-  addItem('note', note, 0.12); // only reachable once the cube is lifted (see main.js)
+  // the brain model on the dresser
+  const brain = brainModel();
+  brain.position.set(-W / 2 + 0.22, 0.85, 0.45);
+  brain.rotation.y = Math.PI / 2 + 0.4;
+  brain.scale.setScalar(1.6);
+  scene.add(brain);
+  addItem('brain', brain, 0.42);
 
   const g = guitar();
   g.position.set(W / 2 - 0.22, 0.22, FRONT + 1.05);
@@ -735,6 +789,8 @@ export function buildRoom(scene) {
   let last = 0;
   return {
     items,
+    rubik,
+    cloudRest: new THREE.Vector3(WX, 1.95, -1.05), // where the code cloud settles, above the desk
     update: (t) => { const dt = Math.min(0.05, t - last); last = t; animated.forEach((f) => f(t, dt)); },
   };
 }

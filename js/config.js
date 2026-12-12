@@ -1,6 +1,6 @@
 // Everything you might want to tweak lives here.
 export const CONFIG = {
-  // The 3 numbers written on the note hidden under the Rubik's cube.
+  // The 3 numbers that appear in the dream cloud once the Rubik's cube is solved.
   // Must match the combination of the physical lock.
   code: ['4', '7', '2'],
 
@@ -12,6 +12,11 @@ export const CONFIG = {
 
   // First thing the rooster says once you are inside the room.
   welcome: 'You wandered into my dream. Your gift is locked... but the answer sleeps somewhere in this room. Touch things.',
+
+  // Said when the cube is solved and the cloud with the code appears.
+  cubeSolved: 'Order from chaos! Look up. The dream has written something down for you.',
+  // Said when picking up the cube again after it is solved.
+  cubeSolvedAgain: 'Solved, perfect, and therefore slightly boring. The numbers are in the cloud.',
 
   // Optional: replace the procedural placeholder rooster with real pixel art.
   // Put PNGs in assets/ and set the paths, e.g. 'assets/rooster-sleep.png'.
@@ -31,11 +36,11 @@ export const CONFIG = {
   objects: {
     rubik: {
       name: "Rubik's Cube",
-      first: 'Look beneath the puzzle... and the puzzle looks back at you.',
+      first: 'Two twists away from perfection. Tap a face to turn it. Which of us is truly unsolved?',
       lines: [
         'Every scrambled cube is just a solved cube that forgot who it was.',
-        'Forty-three quintillion possibilities. And still, I choose chaos.',
-        'To solve the cube, you must first become the cube. I tried. It hurt.',
+        'Forty-three quintillion possibilities. You only need two of them.',
+        'To solve the cube, you must first become the cube. Or tap the right face.',
       ],
     },
     guitar: {
@@ -65,13 +70,13 @@ export const CONFIG = {
         'Pick a card. Any card. The card already picked you.',
       ],
     },
-    // The note with the code, hidden under the cube.
-    note: {
-      name: 'A note',
-      first: 'Numbers hidden under a puzzle. How deliciously on the nose. Remember them.',
+    brain: {
+      name: 'Brain model',
+      first: 'The brain named itself. Think about that. Actually, do not. It will notice.',
       lines: [
-        'Three numbers. Remember them. Or do not. I am a rooster, not your mother.',
-        'Some secrets want to be found. This one practically begged.',
+        'Eighty-six billion neurons, and still I forget why I walked into rooms.',
+        'Every thought you have ever had happened in here. Rent-free.',
+        'It weighs about as much as a bag of sugar. Considerably less sweet.',
       ],
     },
   },

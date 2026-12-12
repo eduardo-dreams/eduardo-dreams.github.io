@@ -35,7 +35,8 @@ export function createIntro({ renderer, roomScene, roomEye, onArrive }) {
   scene.add(camera);
   const CAM0 = new THREE.Vector3(0, 0.95, 2.1);
   const LOOK = new THREE.Vector3(0, 1.05, 0);
-  const BUBBLE = new THREE.Vector3(0.28, 2.2, 0.1);
+  const SHIFT_X = -0.12; // his middle is far back (the tail), so nudge him left to centre his face and chest
+  const BUBBLE = new THREE.Vector3(0.28 + SHIFT_X, 2.2, 0.1);
 
   // ---------- the sleeper ----------
   scene.add(new THREE.HemisphereLight('#7f8fc8', '#2a1a10', 0.7));
@@ -129,7 +130,7 @@ export function createIntro({ renderer, roomScene, roomEye, onArrive }) {
     g.add(new THREE.Mesh(new THREE.CircleGeometry(r, 16), new THREE.MeshBasicMaterial({ color: '#f0f2ff', transparent: true, opacity: 0.9, depthWrite: false })));
     const gl = glow('#b8c4ff', r * 5, 0.5); g.add(gl);
     g.children.forEach((m) => { m.renderOrder = 2; });
-    g.position.set(x, y, z); g.scale.setScalar(0.0001); g.userData.at = at;
+    g.position.set(x + SHIFT_X, y, z); g.scale.setScalar(0.0001); g.userData.at = at;
     scene.add(g); return g;
   });
 
@@ -196,7 +197,7 @@ export function createIntro({ renderer, roomScene, roomEye, onArrive }) {
       const k = ((t - 3.2 - i * 0.9) / 2.7) % 1;
       const on = t > 3.2 + i * 0.9 && !flight;
       s.material.opacity = on ? Math.sin(k * Math.PI) * 0.9 : 0;
-      s.position.set(-0.22 - k * 0.35, 1.0 + k * 0.7, 0.25);
+      s.position.set(-0.22 + SHIFT_X - k * 0.35, 1.0 + k * 0.7, 0.25);
       const sc = 0.08 + k * 0.1; s.scale.set(sc, sc, 1);
     });
 
@@ -246,7 +247,7 @@ export function createIntro({ renderer, roomScene, roomEye, onArrive }) {
 
   return {
     scene, camera,
-    setRooster(r) { rooster = r; scene.add(r.group); },
+    setRooster(r) { rooster = r; r.group.position.x = SHIFT_X; scene.add(r.group); },
     resize(aspect) {
       camera.aspect = aspect;
       camera.fov = THREE.MathUtils.clamp(2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(26)) / aspect)), 50, 88);

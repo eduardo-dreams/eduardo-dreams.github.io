@@ -62,10 +62,6 @@ html, body {
                      100% calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%,
                      6px 100%, 6px calc(100% - 6px), 0 calc(100% - 6px));
 }
-#bubble::before {
-  content: ''; position: absolute; left: -14px; top: 22px;
-  border: 8px solid transparent; border-right-color: #24164a;
-}
 #bubble-text { margin: 0; font-size: 22px; line-height: 1.05; min-height: 2.1em; }
 #pop.show #bubble { animation: shake .3s linear 2; }
 @keyframes shake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }

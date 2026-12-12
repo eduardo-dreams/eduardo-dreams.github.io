@@ -112,20 +112,20 @@ export function paintChickenPortrait(g, W, H) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { g.fillStyle = out[y][x]; g.fillRect(x, y, 1, 1); }
 }
 
-// an AeroPress on a mug next to a classic wooden hand grinder (one tappable object)
+// an AeroPress on a mug next to a slim silver hand grinder (one tappable object)
 function coffeeSet() {
   const grp = new THREE.Group();
-  // grinder: wooden box, little drawer, metal hopper, crank
+  // grinder: a slim silver hand grinder with a dark grip band, a crank and a wooden knob
   const grinder = new THREE.Group();
-  const woodG = lambert({ color: '#8a5a32' }), dark = lambert({ color: '#4a2e18' }), metal = lambert({ color: '#a8a8b0' }), brass = lambert({ color: '#c9a24a' });
-  const boxG = box(0.13, 0.12, 0.13, woodG); boxG.position.y = 0.06; grinder.add(boxG);
-  const drawer = box(0.09, 0.04, 0.005, dark); drawer.position.set(0, 0.04, 0.066); grinder.add(drawer);
-  const knobD = new THREE.Mesh(new THREE.SphereGeometry(0.008, 5, 4), brass); knobD.position.set(0, 0.04, 0.072); grinder.add(knobD);
-  const hopper = cyl(0.055, 0.04, 0.05, 10, metal); hopper.position.y = 0.145; grinder.add(hopper);
-  const beans = cyl(0.05, 0.05, 0.004, 10, lambert({ color: '#3a2010' })); beans.position.y = 0.168; grinder.add(beans);
-  const shaft = cyl(0.006, 0.006, 0.06, 5, metal); shaft.position.y = 0.19; grinder.add(shaft);
-  const arm = box(0.11, 0.008, 0.012, metal); arm.position.set(0.05, 0.22, 0); grinder.add(arm);
-  const handle = cyl(0.009, 0.009, 0.035, 6, dark); handle.position.set(0.1, 0.24, 0); grinder.add(handle);
+  const silver = lambert({ color: '#c4c8cf' }), steel = lambert({ color: '#8a8f98' }), grip = lambert({ color: '#4a4448' }), walnut = lambert({ color: '#8a5a32' });
+  const body = cyl(0.035, 0.035, 0.2, 14, silver); body.position.y = 0.1; grinder.add(body);
+  const band = cyl(0.0365, 0.0365, 0.085, 14, grip); band.position.y = 0.13; grinder.add(band);
+  const ring = cyl(0.037, 0.037, 0.008, 14, steel); ring.position.y = 0.075; grinder.add(ring);
+  const lid = cyl(0.033, 0.035, 0.015, 14, steel); lid.position.y = 0.2075; grinder.add(lid);
+  const shaft = cyl(0.006, 0.006, 0.03, 6, silver); shaft.position.y = 0.23; grinder.add(shaft);
+  const arm = box(0.12, 0.008, 0.012, silver); arm.position.set(0.058, 0.244, 0); arm.rotation.z = -0.12; grinder.add(arm);
+  const drop = cyl(0.005, 0.005, 0.03, 6, silver); drop.position.set(0.115, 0.232, 0); grinder.add(drop);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), walnut); knob.scale.set(1, 1.15, 1); knob.position.set(0.115, 0.255, 0); grinder.add(knob);
   grinder.rotation.y = 0.5;
   grp.add(grinder);
   // AeroPress standing on a mug

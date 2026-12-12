@@ -48,6 +48,70 @@ const rugTex = canvasTex(32, 48, (g, w, h) => {
 });
 
 // ---------- objects ----------
+// A little old-master style portrait of a hen, painted pixel by pixel (40 x 48).
+export function paintChickenPortrait(g, W, H) {
+  const px = Array.from({ length: H }, () => new Array(W).fill(null));
+  const mask = Array.from({ length: H }, () => new Array(W).fill(false));
+  const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  const dith = (x, y) => (BAYER[y & 3][x & 3] + 0.5) / 16;
+  const pick = (pal, t, x, y) => pal[Math.max(0, Math.min(pal.length - 1, Math.floor(t * pal.length + dith(x, y) - 0.5)))];
+  const ell = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+  // background: dark teal, lighter behind the head, dithered
+  const bg = ['#3f7270', '#33605f', '#284f50', '#1e3f42', '#152f33', '#0f2328'];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) px[y][x] = pick(bg, Math.min(1, Math.hypot(x - 19, (y - 18) * 0.9) / 30), x, y);
+  // the hen: warm buff feathers lit from the upper left
+  const feather = ['#f6dcaa', '#ebbf7e', '#d9a25c', '#b97d3e', '#8e5a2a'];
+  const shade = (x, y, cx, cy, rx, ry) => 0.45 + ((x - cx) / rx) * 0.35 + ((y - cy) / ry) * 0.25;
+  const paintBlob = (cx, cy, rx, ry) => {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (ell(x, y, cx, cy, rx, ry)) {
+      let c = pick(feather, shade(x, y, cx, cy, rx, ry), x, y);
+      if (y > cy - ry * 0.3 && (x + ((y / 3) | 0) * 2) % 5 === 0 && y % 3 === 0) c = feather[Math.min(4, feather.indexOf(c) + 1)]; // feather scallops
+      px[y][x] = c; mask[y][x] = true;
+    }
+  };
+  paintBlob(19, 43, 18, 13);  // chest and shoulders
+  paintBlob(20, 28, 9.5, 7.5); // neck
+  paintBlob(21, 17, 8.5, 7.5); // head
+  // a folded wing on the near side, a shade darker
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (ell(x, y, 12, 41, 7, 9.5) && mask[y][x]) {
+    px[y][x] = pick(feather.slice(1), shade(x, y, 12, 41, 7, 9.5) + 0.1, x, y);
+    if (!ell(x, y, 12, 41, 6, 8.5)) px[y][x] = '#7a4a22';
+    if ((y - 34) % 4 === 0 && x > 7 && x < 16) px[y][x] = '#9a6432';
+  }
+  // comb
+  [[17.8, 9.6, 2.4], [21.2, 8.3, 2.7], [24.6, 9.4, 2.3]].forEach(([cx, cy, r]) => {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.hypot(x - cx, y - cy) <= r) {
+      px[y][x] = x < cx - 0.5 && y < cy ? '#f0604c' : y > cy + 0.8 ? '#a8221d' : '#d8322b'; mask[y][x] = true;
+    }
+  });
+  // red face patch, wattle and beak
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (ell(x, y, 25.3, 16.6, 3.2, 3.4)) px[y][x] = y > 17 ? '#c8443a' : '#e2604c';
+    if (ell(x, y, 28, 22.6, 1.8, 2.8)) { px[y][x] = x < 28 ? '#e0483a' : '#a8221d'; mask[y][x] = true; }
+    const inBeak = x >= 28 && x <= 34 && Math.abs(y - (17.4 + (x - 28) * 0.15)) <= 2.4 - (x - 28) * 0.4;
+    if (inBeak) { px[y][x] = y < 17.4 + (x - 28) * 0.15 ? '#f5c242' : '#c98a1e'; mask[y][x] = true; }
+  }
+  // outline the figure
+  const out = px.map((r) => r.slice());
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!mask[y][x]) continue;
+    const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const X = x + dx, Y = y + dy; return X < 0 || Y < 0 || X >= W || Y >= H || !mask[Y][X]; });
+    if (edge && y < H - 1) out[y][x] = '#3a2414';
+  }
+  // the eye: black with a glint, and pretty lashes
+  [[24, 15], [25, 15], [24, 16], [25, 16]].forEach(([x, y]) => { out[y][x] = '#1a120c'; });
+  out[15][24] = '#ffffff';
+  [[23, 14], [24, 13], [26, 13], [27, 14]].forEach(([x, y]) => { out[y][x] = '#2a1a12'; });
+  // a string of pearls
+  for (let x = 11; x <= 29; x += 2) {
+    const y = Math.round(30 + ((x - 20) ** 2) / 26);
+    if (mask[y] && mask[y][x]) { out[y][x] = '#f8f4ea'; if (out[y + 1]) out[y + 1][x] = '#a89e8c'; }
+  }
+  // a little pink blossom tucked behind the comb
+  [[14, 10, '#ffd24a'], [13, 10], [15, 10], [14, 9], [14, 11], [13, 9, '#d8709a'], [15, 11, '#d8709a']].forEach(([x, y, c]) => { out[y][x] = c || '#f59ac0'; });
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { g.fillStyle = out[y][x]; g.fillRect(x, y, 1, 1); }
+}
+
 function brainModel() {
   // an anatomical model of the human brain on a little stand
   const grp = new THREE.Group();
@@ -387,12 +451,12 @@ export function buildRoom(scene) {
   lavaLight.position.set(-0.66, 0.9, FRONT + 0.4); scene.add(lavaLight);
   animated.push((t) => { blob.position.y = 0.14 + (Math.sin(t * 0.8) * 0.5 + 0.5) * 0.13; });
 
-  // portrait of the dreamer above the bed
-  // painted in by main.js once the 3D rooster is loaded (setPortrait)
-  const portrait = canvasTex(56, 52, (g) => { g.fillStyle = '#9fb8c8'; g.fillRect(0, 0, 56, 52); });
+  // a pretty pixel-art chicken portrait above the bed
+  const portrait = canvasTex(40, 48, paintChickenPortrait);
   const pf = new THREE.Group();
-  pf.add(new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.46), lambert({ map: portrait })));
-  const pframe = box(0.6, 0.56, 0.03, lambert({ color: '#b08a4a' })); pframe.position.z = -0.02; pf.add(pframe);
+  pf.add(new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.5), lambert({ map: portrait })));
+  const pframe = box(0.52, 0.6, 0.03, lambert({ color: '#b08a4a' })); pframe.position.z = -0.02; pf.add(pframe);
+  const pinner = box(0.46, 0.54, 0.01, lambert({ color: '#6a4a20' })); pinner.position.z = -0.012; pf.add(pinner);
   pf.position.set(-W / 2 + 0.03, 1.55, FRONT + 1.0); pf.rotation.y = Math.PI / 2; shell.add(pf);
 
   // hanging star mobile above the bed
@@ -786,14 +850,6 @@ export function buildRoom(scene) {
   return {
     items,
     rubik,
-    /** paint the rooster portrait above the bed from a rendered canvas */
-    setPortrait(src) {
-      const c = portrait.image, g = c.getContext('2d');
-      g.fillStyle = '#9fb8c8'; g.fillRect(0, 0, c.width, c.height);
-      g.imageSmoothingEnabled = false;
-      g.drawImage(src, 0, 0, c.width, c.height);
-      portrait.needsUpdate = true;
-    },
     cloudRest: new THREE.Vector3(WX, 1.95, -1.05), // where the code cloud settles, above the desk
     update: (t) => { const dt = Math.min(0.05, t - last); last = t; animated.forEach((f) => f(t, dt)); },
   };

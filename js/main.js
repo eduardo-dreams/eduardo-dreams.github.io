@@ -3,7 +3,7 @@ import { CONFIG } from './config.js';
 import { buildRoom } from './room.js';
 import { createRooster } from './rooster3d.js';
 import { createHudRooster } from './hudRooster.js';
-import { createIntro, READY_AT } from './intro.js';
+import { createIntro } from './intro.js';
 import { createCodeCloud } from './codecloud.js';
 
 const $ = (id) => document.getElementById(id);
@@ -19,11 +19,6 @@ const $ = (id) => document.getElementById(id);
   document.getElementById('grain').style.backgroundImage = `url(${c.toDataURL()})`;
 }
 
-// ---------- intro ----------
-$('intro-title').textContent = CONFIG.intro.title;
-$('intro-sub').textContent = CONFIG.intro.subtitle;
-$('enter').textContent = CONFIG.intro.button;
-
 // ---------- three.js setup ----------
 const canvas = $('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
@@ -38,15 +33,13 @@ camera.rotation.order = 'YXZ';
 const room = buildRoom(scene);
 const { items, rubik } = room;
 const cloud = createCodeCloud(scene, CONFIG.code, room.cloudRest);
-const intro = createIntro({ renderer, roomScene: scene, roomEye: EYE });
+const intro = createIntro({ renderer, roomScene: scene, roomEye: EYE, onArrive: () => enterRoom() });
 const hud = createHudRooster($('pop-rooster'));
 
 // the real (or stand-in) 3D rooster: sitting and dozing in the intro, standing next to the speech bubble
 Promise.all([createRooster('sitting'), createRooster('standing')]).then(([sitting, standing]) => {
   intro.setRooster(sitting);
   hud.setRooster(standing);
-  const snap = hud.snapshot();
-  if (snap) room.setPortrait(snap);
 }).catch((e) => console.error('rooster failed to load', e));
 // soft light from the viewer so things you hold up are never in shadow
 const headlight = new THREE.PointLight('#ffe2c4', 1.4, 2.2, 1.2);
@@ -118,18 +111,19 @@ function onOrientation(ev) {
   }
 }
 
-async function startGyro() {
-  try {
-    if (typeof DeviceOrientationEvent !== 'undefined' &&
-        typeof DeviceOrientationEvent.requestPermission === 'function') {
-      const res = await DeviceOrientationEvent.requestPermission(); // iOS only
-      if (res !== 'granted') return;
-    }
-  } catch { return; }
-  window.addEventListener('deviceorientation', onOrientation);
-  setTimeout(() => {
-    if (gyroAvailable) { setGyro(true); $('gyro').hidden = false; }
-  }, 800);
+function startGyro() {
+  const listen = () => {
+    window.addEventListener('deviceorientation', onOrientation);
+    setTimeout(() => { if (gyroAvailable) { setGyro(true); $('gyro').hidden = false; } }, 800);
+  };
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    // iPhone/iPad: the permission prompt may only appear after a tap, so ask on the first one
+    window.addEventListener('pointerup', () => {
+      DeviceOrientationEvent.requestPermission().then((r) => { if (r === 'granted') listen(); }).catch(() => {});
+    }, { once: true });
+  } else {
+    listen(); // Android and others: no permission needed
+  }
 }
 
 function setGyro(on) {
@@ -185,6 +179,7 @@ const stack = []; // things currently held (one at a time)
 const top = () => stack[stack.length - 1];
 
 function tap(x, y) {
+  lastTap = clock.elapsedTime;
   ray.setFromCamera(new THREE.Vector2((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1), camera);
   // while the cube is held up close, tapping one of its faces twists that face
   const cubeItem = byKey.rubik;
@@ -207,7 +202,7 @@ function pickUp(it) {
   if (it.key === 'rubik' && rubik.isSolved()) text = CONFIG.cubeSolvedAgain;
   it.timesPicked++;
   say(text);
-  if (it.key === 'rubik' && !rubik.isSolved()) showHint('tap a face to twist it · tap beside it to put it down');
+  if (it.key === 'rubik' && !rubik.isSolved()) showHint(CONFIG.hints.cube);
   else hideHint();
 }
 
@@ -305,7 +300,8 @@ function showHint(text) { clearTimeout(hintTimer); $('hint').textContent = text;
 // ---------- loop ----------
 const clock = new THREE.Clock();
 let mode = 'intro';
-let ready = false;
+let lastTap = 0;     // for the idle hint: the cube starts glowing after a while without taps
+let cubeGlow = 0;
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
   room.update(time); // keeps the room alive, also for the preview inside the dream bubble
@@ -313,11 +309,13 @@ function frame() {
     intro.update(time, dt);
     intro.renderPreview(time);
     renderer.render(intro.scene, intro.camera);
-    if (!ready && intro.time(time) >= READY_AT) showReady();
   } else {
     updateCamera(time);
     animateItems(dt, time);
     rubik.update(dt);
+    const wantGlow = !rubik.isSolved() && !byKey.rubik.held && time - lastTap > CONFIG.cubeGlowAfter ? 1 : 0;
+    cubeGlow += (wantGlow - cubeGlow) * Math.min(1, dt * 1.5);
+    rubik.setGlow(cubeGlow, time);
     cloud.update(time, camera);
     renderer.render(scene, camera);
     hud.render(time);
@@ -328,26 +326,18 @@ canvas.classList.add('on');
 frame();
 
 // ---------- intro -> room ----------
-function showReady() {
-  ready = true;
-  $('intro').classList.add('ready');
+// the intro flies into the dream bubble by itself; tapping during it skips ahead
+canvas.addEventListener('pointerup', () => { if (mode === 'intro') intro.skip(clock.elapsedTime); });
+function enterRoom() {
+  // white flash at the end of the hyperspace flight, then the room
+  const flash = $('flash');
+  flash.style.transition = 'none'; flash.style.opacity = '1';
+  mode = 'room';
+  lastTap = clock.elapsedTime;
+  $('hud').hidden = false;
+  $('hint').textContent = CONFIG.hints.look;
+  requestAnimationFrame(() => { flash.style.transition = 'opacity 1.1s ease'; flash.style.opacity = '0'; });
+  startGyro();
+  setTimeout(() => sayLines(CONFIG.welcome), 1100);
+  hintTimer = setTimeout(hideHint, 14000);
 }
-// tapping during the intro skips ahead to the button
-$('intro').addEventListener('click', (e) => {
-  if (!ready && e.target.id !== 'enter') intro.skip(clock.elapsedTime);
-});
-$('enter').addEventListener('click', () => {
-  startGyro(); // must be called inside the tap for iOS permission
-  $('intro').classList.add('leaving');
-  intro.startFlight(clock.elapsedTime, () => {
-    // white flash at the end of the hyperspace flight, then the room
-    const flash = $('flash');
-    flash.style.transition = 'none'; flash.style.opacity = '1';
-    mode = 'room';
-    $('intro').hidden = true;
-    $('hud').hidden = false;
-    requestAnimationFrame(() => { flash.style.transition = 'opacity 1.1s ease'; flash.style.opacity = '0'; });
-    setTimeout(() => sayLines(CONFIG.welcome), 1100);
-    hintTimer = setTimeout(hideHint, 14000);
-  });
-});

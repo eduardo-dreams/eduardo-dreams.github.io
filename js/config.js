@@ -4,17 +4,19 @@ export const CONFIG = {
   // Must match the combination of the physical lock.
   code: ['4', '7', '2'],
 
-  intro: {
-    title: 'Shhh...',
-    subtitle: 'The rooster is dreaming.',
-    button: 'Enter the dream',
-  },
-
   // What the rooster says once you are inside his dream, one after another.
   welcome: [
     'Where am I...',
-    'Wait. Is this... my dream? Something here is locked. The answer sleeps somewhere in this room. Touch things.',
   ],
+
+  // Small hint lines at the bottom of the screen.
+  hints: {
+    look: 'drag or tilt your phone to look around \u00b7 tap things', // shown when you arrive in the room
+    cube: 'tap a face to twist it \u00b7 tap beside it to put it down', // shown while holding the cube
+  },
+
+  // Seconds without any tap before the Rubik's cube starts to glow softly (until it is solved).
+  cubeGlowAfter: 7,
 
   // Said when the cube is solved and the cloud with the code appears.
   cubeSolved: 'Order from chaos! Look up. The dream has written something down for you.',

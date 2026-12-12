@@ -32,24 +32,6 @@ html, body {
   mix-blend-mode: multiply;
 }
 
-/* ---------- intro (the 3D part renders on #scene; this is just the text + button) ---------- */
-#intro {
-  position: fixed; inset: 0; z-index: 10;
-  display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
-  padding: 24px 24px calc(48px + env(safe-area-inset-bottom)); text-align: center;
-  transition: opacity .6s ease;
-}
-#intro.leaving, #intro.leaving .intro-text { opacity: 0; pointer-events: none; }
-#intro[hidden] { display: none; }
-#intro .intro-text {
-  display: flex; flex-direction: column; align-items: center; gap: 10px;
-  opacity: 0; transform: translateY(12px); transition: opacity 1.2s ease, transform 1.2s ease;
-  pointer-events: none;
-}
-#intro.ready .intro-text { opacity: 1; transform: none; pointer-events: auto; }
-#intro h1 { font-family: 'PressStart'; font-size: 22px; margin: 0; letter-spacing: 2px; text-shadow: 3px 3px 0 #0b0820; }
-#intro p { font-size: 26px; margin: 0; color: #d9cdf5; text-shadow: 2px 2px 0 #0b0820; }
-
 .pixel-btn {
   font-family: 'PressStart'; font-size: 13px; color: #24164a;
   background: #f2b632; border: 0; padding: 14px 18px; margin-top: 10px; cursor: pointer;
@@ -68,7 +50,7 @@ html, body {
   transform: translateY(-140%); transition: transform .35s cubic-bezier(.3, 1.6, .5, 1);
 }
 #pop.show { transform: translateY(0); }
-#pop-rooster { width: 96px; height: auto; flex: none; margin-top: -6px; }
+#pop-rooster { width: 118px; height: auto; flex: none; margin: -14px -8px -14px -10px; }
 
 #bubble {
   position: relative; flex: 1; max-width: 420px;

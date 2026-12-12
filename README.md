@@ -1,6 +1,6 @@
 # A rooster's dream
 
-A small gift website you reach by scanning a QR code. It opens on a low-poly rooster dozing off on a cushion while a starry void forms around him and a dream bubble opens above his head; "Enter the dream" flies you through hyperspace into the bubble. Inside is his dream: a low-poly, PS2-style room full of objects that belong to the gift's recipient. You stand at the back of a small room whose back wall has dissolved into a starry void, with the door floating out there. Look around by tilting the phone (or dragging). Tap an object to pick it up, and the rooster pops in to shout something pseudo-intellectual about it. The Rubik's cube is two twists from solved (tap a face to turn it: right face, then top face). Solving it makes a dream cloud rise with the code for the gift's lock. Putting the cube down unsolved resets it to two twists away.
+A small gift website you reach by scanning a QR code. It opens on Eduardo, a low-poly rooster, dozing off while floating in the dark; a starry void forms around him, a dream bubble opens above his head, and the view flies through hyperspace into the bubble (tap to skip ahead). Inside is his dream: a low-poly, PS2-style room full of objects that belong to the gift's recipient. You stand at the back of a small room whose back wall has dissolved into a starry void, with the door floating out there. Look around by tilting the phone (or dragging). Tap an object to pick it up, and the rooster pops in to shout something pseudo-intellectual about it. The Rubik's cube is two twists from solved (tap a face to turn it: right face, then top face). Solving it makes a dream cloud rise with the code for the gift's lock. Putting the cube down unsolved resets it to two twists away.
 
 ![Preview](docs/preview.png)
 
@@ -29,6 +29,8 @@ Everything personal is in `js/config.js`:
 - the rooster's lines for each object (`first` is said on the first pickup, then a random one from `lines`)
 - `rooster3d`: the rooster models (GLB) and where the neck bends for nodding off
 - `welcome`: the rooster's first lines in the room
+- `hints`: the small hint lines at the bottom of the screen
+- `cubeGlowAfter`: seconds without a tap before the Rubik's cube starts to glow
 - `photos`: up to 3 images for the picture frames on the right wall (placeholders until then)
 - `renderHeight`: lower means chunkier pixels
 
@@ -40,9 +42,9 @@ Everything personal is in `js/config.js`:
 | `js/main.js` | renderer, gyro/drag look-around, tap to pick up, rooster talking |
 | `js/room.js` | the room and all objects, built in code (no model files yet) |
 | `js/effects.js` | the room dissolving into the void, fake light rays, starry void sky |
-| `js/intro.js` | the opening: rooster nodding off, void forming, dream bubble (live view of the room), hyperspace flight |
+| `js/intro.js` | the opening: Eduardo nodding off, void forming, dream bubble (live view of the room), hyperspace flight |
 | `js/rooster3d.js` | loads the rooster GLBs (or a stand-in), head-nod bend, eyes open/closed |
-| `js/hudRooster.js` | the small turning 3D rooster next to the speech bubble |
+| `js/hudRooster.js` | the small 3D rooster tumbling weightlessly next to the speech bubble |
 | `js/rubik.js` | the turnable Rubik's cube (27 pieces, tap a face to twist, solved check) |
 | `js/codecloud.js` | the dream cloud with the code that appears when the cube is solved |
 | `js/outside.js` | the night town seen through the window: houses, church, wax palms, mountains, floating lanterns |

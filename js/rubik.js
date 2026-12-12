@@ -2,6 +2,7 @@
 // Tap a face to turn it a quarter turn clockwise (as seen from that face).
 // Solution: right face, then top face.
 import * as THREE from '../vendor/three.module.min.js';
+import { glow } from './util.js';
 
 const COLORS = { px: '#d8322b', nx: '#f07a22', py: '#f4f4f0', ny: '#f2d22e', pz: '#2f9e4a', nz: '#2c63c9' };
 const AXIS = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
@@ -37,6 +38,12 @@ export function createRubik(size = 0.16) {
     c.userData.home = c.position.clone();
     obj.add(c); cubies.push(c);
   }
+
+  // a soft pulsing glow to draw the eye when nobody has tapped anything for a while
+  const halo = glow('#ffd27a', size * 7.5, 0);
+  halo.renderOrder = 8;
+  obj.add(halo);
+  const stickerList = Object.values(stickerMat);
 
   let anim = null;
   let solved = false;
@@ -96,6 +103,12 @@ export function createRubik(size = 0.16) {
     scramble();
   };
   api.isSolved = () => solved;
+  api.setGlow = (level, t) => {
+    const pulse = 0.65 + 0.35 * Math.sin(t * 2.4);
+    halo.material.opacity = level * pulse * 0.95;
+    halo.visible = level > 0.01;
+    stickerList.forEach((m) => { m.emissiveIntensity = 0.18 + level * pulse * 1.1; });
+  };
   api.moves = () => moves;
   api.busy = () => !!anim;
 

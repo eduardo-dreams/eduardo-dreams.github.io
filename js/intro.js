@@ -1,6 +1,6 @@
-// The opening: the rooster dozes off on his cushion, the void forms behind him,
-// a dream bubble opens above his head (showing the actual room, live), and on
-// "Enter the dream" the camera shoots through hyperspace into the bubble.
+// The opening: Eduardo the rooster dozes off, floating in the dark, the void forms behind him,
+// a dream bubble opens above his head (showing the actual room, live), and then
+// the camera shoots through hyperspace into the bubble.
 import * as THREE from '../vendor/three.module.min.js';
 import { voidSky } from './effects.js';
 import { glow, lambert, cyl, canvasTex, rand } from './util.js';
@@ -24,9 +24,10 @@ function nodAt(t) {
   return 0;
 }
 
-export const READY_AT = 8.6; // seconds until the title and button appear
+const FLIGHT_AT = 8.6; // seconds: the bubble is open, off we go
+const SKIP_TO = 7.4;  // tapping during the intro jumps here
 
-export function createIntro({ renderer, roomScene, roomEye }) {
+export function createIntro({ renderer, roomScene, roomEye, onArrive }) {
   const scene = new THREE.Scene();
   scene.background = DARK.clone();
   scene.fog = new THREE.FogExp2(DARK.clone(), 0.05);
@@ -36,20 +37,10 @@ export function createIntro({ renderer, roomScene, roomEye }) {
   const LOOK = new THREE.Vector3(0, 1.05, 0);
   const BUBBLE = new THREE.Vector3(0.28, 2.05, 0.15);
 
-  // ---------- the sleeper and his cushion ----------
+  // ---------- the sleeper ----------
   scene.add(new THREE.HemisphereLight('#7f8fc8', '#2a1a10', 0.7));
   const lantern = new THREE.PointLight('#ffbf6a', 3.2, 6, 1.4); lantern.position.set(1.1, 0.9, 1.1); scene.add(lantern);
-  const lanternGlow = glow('#ffbf6a', 0.6, 0.6); lanternGlow.position.copy(lantern.position); scene.add(lanternGlow);
   const rim = new THREE.DirectionalLight('#8fb0ff', 1.2); rim.position.set(-1.5, 2.5, -3); scene.add(rim);
-  const cushion = new THREE.Group();
-  const pad = cyl(0.62, 0.66, 0.16, 12, lambert({ color: '#8a3a2a', flatShading: true })); pad.position.y = 0.08; cushion.add(pad);
-  const top = cyl(0.58, 0.62, 0.04, 12, lambert({ color: '#a8472f', flatShading: true })); top.position.y = 0.17; cushion.add(top);
-  [0, 1, 2, 3].forEach((i) => {
-    const a = i * Math.PI / 2 + Math.PI / 4;
-    const tassel = cyl(0.02, 0.035, 0.09, 5, lambert({ color: '#d9a441' }));
-    tassel.position.set(Math.cos(a) * 0.64, 0.05, Math.sin(a) * 0.64); cushion.add(tassel);
-  });
-  scene.add(cushion);
   let rooster = null;
 
   // ---------- the void ----------
@@ -160,6 +151,8 @@ export function createIntro({ renderer, roomScene, roomEye }) {
       const breathe = t > 4.4 ? Math.sin(t * 1.6) * 0.015 : 0;
       rooster.group.scale.set(1, 1 + breathe, 1);
       rooster.group.rotation.y = 0.6 + Math.sin(t * 0.3) * 0.05;
+      rooster.group.position.y = 0.05 + Math.sin(t * 0.7) * 0.03; // floating, nothing under him
+      rooster.group.rotation.z = Math.sin(t * 0.45) * 0.03;
     }
 
     // the void forming
@@ -202,7 +195,8 @@ export function createIntro({ renderer, roomScene, roomEye }) {
     ring.material.opacity = open * 0.7;
     halo.material.opacity = open * 0.35;
 
-    // flight into the bubble
+    // flight into the bubble, as soon as it is open
+    if (!flight && t >= FLIGHT_AT) flight = { start: t, onDone: onArrive, from: camera.position.clone(), fov: camera.fov };
     let flying = 0;
     if (flight) {
       const p = Math.min(1, (t - flight.start) / 2.8);
@@ -230,7 +224,7 @@ export function createIntro({ renderer, roomScene, roomEye }) {
 
   return {
     scene, camera,
-    setRooster(r) { rooster = r; r.group.position.set(0, 0.19, 0); scene.add(r.group); },
+    setRooster(r) { rooster = r; scene.add(r.group); },
     resize(aspect) {
       camera.aspect = aspect;
       camera.fov = THREE.MathUtils.clamp(2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(26)) / aspect)), 50, 88);
@@ -244,8 +238,6 @@ export function createIntro({ renderer, roomScene, roomEye }) {
       renderer.setRenderTarget(null);
     },
     update,
-    skip(now) { offset = Math.max(offset, READY_AT - now); },
-    time(now) { return now + offset; },
-    startFlight(now, onDone) { flight = { start: now + offset, onDone, from: camera.position.clone(), fov: camera.fov }; },
+    skip(now) { if (!flight) offset = Math.max(offset, SKIP_TO - now); },
   };
 }

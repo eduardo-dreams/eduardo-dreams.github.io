@@ -1,0 +1,288 @@
+import * as THREE from '../vendor/three.module.min.js';
+import { CONFIG } from './config.js';
+import { buildRoom } from './room.js';
+import { drawRooster } from './rooster.js';
+
+const $ = (id) => document.getElementById(id);
+
+// ---------- intro ----------
+$('intro-title').textContent = CONFIG.intro.title;
+$('intro-sub').textContent = CONFIG.intro.subtitle;
+$('enter').textContent = CONFIG.intro.button;
+drawRooster($('intro-rooster'), { awake: false, image: CONFIG.roosterImages.sleeping });
+drawRooster($('pop-rooster'), { awake: true, image: CONFIG.roosterImages.awake });
+
+// ---------- three.js setup ----------
+const canvas = $('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 30);
+const EYE = new THREE.Vector3(0, 1.45, 0.4);
+camera.position.copy(EYE);
+camera.rotation.order = 'YXZ';
+
+const { items, dust } = buildRoom(scene);
+// soft light from the viewer so things you hold up are never in shadow
+const headlight = new THREE.PointLight('#ffe2c4', 1.4, 2.2, 1.2);
+camera.add(headlight);
+scene.add(camera);
+
+// How each object behaves while held: fraction of the way to the camera,
+// extra lift, tilt toward the viewer, spin style, visual centre, hit radius, scale.
+const HELD = {
+  rubik:  { f: 0.55, up: 0.35, tilt: 0.5, spin: 'full', center: 0.08, hit: 0.28, scale: 1.3 },
+  guitar: { f: 0.45, up: 0.0,  tilt: 0.0, spin: 'sway', center: 0.45, hit: 0.4,  scale: 1 },
+  hat:    { f: 0.5,  up: 0.1,  tilt: 0.7, spin: 'full', center: 0.1,  hit: 0.42, scale: 1 },
+  magic:  { f: 0.5,  up: 0.1,  tilt: 0.6, spin: 'sway', center: 0.12, hit: 0.38, scale: 1.2 },
+  note:   { f: 0.72, up: -0.05, tilt: 0.0, spin: 'sway', center: 0.0, hit: 0.16, scale: 1.3, upright: true },
+};
+
+// generous invisible hit spheres so small things are easy to tap on a phone
+const hitMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+const hitTargets = [];
+for (const it of items) {
+  const cfg = HELD[it.key];
+  const proxy = new THREE.Mesh(new THREE.SphereGeometry(cfg.hit, 8, 6), hitMat);
+  proxy.position.y = cfg.center;
+  if (cfg.upright) proxy.position.set(0, 0, 0);
+  proxy.userData.item = it;
+  it.obj.add(proxy);
+  it.proxy = proxy;
+  it.homeScale = it.obj.scale.clone();
+  hitTargets.push(proxy);
+  if (it.key === 'note') { it.sparkle.visible = false; it.obj.renderOrder = 10; }
+}
+const byKey = Object.fromEntries(items.map((it) => [it.key, it]));
+window.__dream = { camera, items, THREE }; // handy for debugging in the console
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, CONFIG.renderHeight / h));
+  renderer.setSize(w, h, true);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ---------- looking around: drag + gyroscope ----------
+let yaw = 0, pitch = -0.12;            // used when gyro is off
+let gyroOn = false, gyroAvailable = false;
+let yawOffset = 0, needCalibrate = true;
+const deviceQ = new THREE.Quaternion();
+const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+const Q_X = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2); // -90deg about X
+const Z = new THREE.Vector3(0, 0, 1), Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
+
+function onOrientation(ev) {
+  if (ev.alpha == null) return;
+  gyroAvailable = true;
+  const d = Math.PI / 180;
+  const orient = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * d;
+  _e.set(ev.beta * d, ev.alpha * d, -ev.gamma * d, 'YXZ');
+  deviceQ.setFromEuler(_e).multiply(Q_X).multiply(_q.setFromAxisAngle(Z, -orient));
+  if (gyroOn && needCalibrate) {
+    // keep the current view direction when gyro takes over
+    const devYaw = new THREE.Euler().setFromQuaternion(deviceQ, 'YXZ').y;
+    yawOffset = yaw - devYaw;
+    needCalibrate = false;
+  }
+}
+
+async function startGyro() {
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' &&
+        typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const res = await DeviceOrientationEvent.requestPermission(); // iOS only
+      if (res !== 'granted') return;
+    }
+  } catch { return; }
+  window.addEventListener('deviceorientation', onOrientation);
+  setTimeout(() => {
+    if (gyroAvailable) { setGyro(true); $('gyro').hidden = false; }
+  }, 800);
+}
+
+function setGyro(on) {
+  if (!on && gyroOn) {
+    // hand the current view back to drag controls
+    const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
+    yaw = e.y; pitch = e.x;
+  }
+  gyroOn = on; needCalibrate = true;
+  $('gyro').textContent = `tilt: ${on ? 'on' : 'off'}`;
+}
+$('gyro').addEventListener('click', () => setGyro(!gyroOn));
+
+function updateCamera(time) {
+  if (gyroOn && !needCalibrate) {
+    camera.quaternion.copy(_q2.setFromAxisAngle(Y, yawOffset)).multiply(deviceQ);
+  } else {
+    camera.quaternion.setFromEuler(_e.set(pitch, yaw, 0, 'YXZ'));
+  }
+  camera.position.copy(EYE);
+  camera.position.y += Math.sin(time * 0.6) * 0.012; // gentle dreamy breathing
+}
+
+// pointer handling: drag to look, short tap to pick
+let down = null;
+canvas.addEventListener('pointerdown', (e) => {
+  down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), moved: 0 };
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!down) return;
+  const dx = e.clientX - down.lx, dy = e.clientY - down.ly;
+  down.lx = e.clientX; down.ly = e.clientY;
+  down.moved += Math.abs(dx) + Math.abs(dy);
+  const k = 2.4 / window.innerHeight;
+  if (gyroOn) yawOffset += dx * k;
+  else {
+    yaw += dx * k;
+    pitch = THREE.MathUtils.clamp(pitch + dy * k, -1.3, 1.3);
+  }
+});
+canvas.addEventListener('pointerup', (e) => {
+  if (down && down.moved < 10 && performance.now() - down.t < 500) tap(e.clientX, e.clientY);
+  down = null;
+});
+canvas.addEventListener('pointercancel', () => { down = null; });
+
+// ---------- picking things up ----------
+const ray = new THREE.Raycaster();
+const stack = []; // things currently held; the note can be held while the cube floats
+const top = () => stack[stack.length - 1];
+// the note can only be reached while the cube is lifted off it
+const tappable = (it) => it.key !== 'note' || byKey.rubik.held;
+
+function tap(x, y) {
+  ray.setFromCamera(new THREE.Vector2((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1), camera);
+  const hits = ray.intersectObjects(hitTargets.filter((p) => tappable(p.userData.item)), false);
+  const it = hits.length ? hits[0].object.userData.item : null;
+  if (top() && (!it || it.held)) {
+    // tapping empty space or anything held puts things back, topmost first
+    const target = it || top();
+    while (stack.length && top() !== target) putDown(top());
+    putDown(target);
+    return;
+  }
+  if (it) pickUp(it);
+}
+
+function pickUp(it) {
+  const keepCube = it.key === 'note' && top() === byKey.rubik;
+  if (!keepCube) while (stack.length) putDown(top());
+  stack.push(it); it.held = true; it.spin = 0;
+  it.sparkle.visible = false;
+  hideHint();
+  const lines = CONFIG.objects[it.key];
+  const text = it.timesPicked === 0 ? lines.first : pickLine(it.key, lines.lines);
+  it.timesPicked++;
+  say(text);
+  // once the cube is up, let the note glint
+  if (it.key === 'rubik' && byKey.note.timesPicked === 0) {
+    setTimeout(() => { if (byKey.rubik.held && !byKey.note.timesPicked) byKey.note.sparkle.visible = true; }, 600);
+  }
+}
+
+function putDown(it) {
+  it.held = false;
+  stack.splice(stack.indexOf(it), 1);
+  if (it.key === 'rubik') {
+    if (byKey.note.held) putDown(byKey.note);
+    byKey.note.sparkle.visible = false;
+  }
+}
+
+const lastLine = {};
+function pickLine(key, lines) {
+  let i;
+  do { i = Math.floor(Math.random() * lines.length); } while (lines.length > 1 && i === lastLine[key]);
+  lastLine[key] = i;
+  return lines[i];
+}
+
+// held animation targets
+const _v = new THREE.Vector3(), _home = new THREE.Vector3(), _tq = new THREE.Quaternion();
+function animateItems(dt, time) {
+  for (const it of items) {
+    const cfg = HELD[it.key];
+    it.t = THREE.MathUtils.clamp(it.t + (it.held ? dt * 2.5 : -dt * 3), 0, 1);
+    const s = it.t * it.t * (3 - 2 * it.t); // smoothstep
+    if (it.t === 0) {
+      it.obj.position.copy(it.home); it.obj.quaternion.copy(it.homeQuat); it.obj.scale.copy(it.homeScale);
+      continue;
+    }
+    // target position: part of the way toward the eye, lifted a little
+    _home.copy(it.home); _home.y += cfg.center;
+    _v.copy(_home).lerp(camera.position, cfg.f);
+    _v.y += cfg.up - cfg.center + Math.sin(time * 2) * 0.02;
+    it.obj.position.lerpVectors(it.home, _v, s);
+    // target rotation: face the viewer, tilt, spin
+    if (it.held) it.spin += dt;
+    const face = Math.atan2(camera.position.x - _v.x, camera.position.z - _v.z);
+    const spin = cfg.spin === 'full' ? it.spin * 1.2 : Math.sin(it.spin * 1.5) * 0.35;
+    _tq.setFromAxisAngle(Y, face)
+      .multiply(_q.setFromAxisAngle(X, cfg.tilt))
+      .multiply(_q2.setFromAxisAngle(Y, spin));
+    it.obj.quaternion.copy(it.homeQuat).slerp(_tq, s);
+    it.obj.scale.copy(it.homeScale).multiplyScalar(1 + (cfg.scale - 1) * s);
+  }
+  // sparkles twinkle
+  for (const it of items) {
+    if (!it.sparkle.visible) continue;
+    const k = 0.05 + 0.025 * Math.sin(time * 4 + it.home.x * 3);
+    it.sparkle.scale.set(k, k, 1);
+    it.sparkle.material.rotation = time * 0.8;
+  }
+}
+
+// ---------- the rooster speaks ----------
+let sayTimer = null, typeTimer = null;
+function say(text) {
+  const pop = $('pop'), out = $('bubble-text');
+  clearTimeout(sayTimer); clearInterval(typeTimer);
+  pop.classList.remove('show');
+  void pop.offsetWidth; // restart the pop animation
+  pop.classList.add('show');
+  out.textContent = '';
+  let i = 0;
+  typeTimer = setInterval(() => {
+    out.textContent = text.slice(0, ++i);
+    if (i >= text.length) clearInterval(typeTimer);
+  }, 28);
+  sayTimer = setTimeout(() => pop.classList.remove('show'), 2500 + text.length * 55);
+}
+
+let hintTimer = null;
+function hideHint() { clearTimeout(hintTimer); $('hint').classList.add('fade'); }
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+let running = false;
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
+  updateCamera(time);
+  animateItems(dt, time);
+  dust.rotation.y = time * 0.02;
+  dust.position.y = Math.sin(time * 0.3) * 0.05;
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+// ---------- enter the dream ----------
+$('enter').addEventListener('click', () => {
+  startGyro(); // must be called inside the tap for iOS permission
+  $('flash').classList.add('on');
+  $('intro').classList.add('leaving');
+  if (!running) { running = true; frame(); }
+  setTimeout(() => {
+    $('intro').hidden = true;
+    $('hud').hidden = false;
+    canvas.classList.add('on');
+    $('flash').classList.remove('on');
+    setTimeout(() => say(CONFIG.welcome), 1200);
+    hintTimer = setTimeout(hideHint, 12000);
+  }, 900);
+});

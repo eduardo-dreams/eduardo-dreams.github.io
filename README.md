@@ -1,0 +1,46 @@
+# A rooster's dream
+
+A small gift website you reach by scanning a QR code. A pixel rooster is asleep and dreaming. You enter his dream: a low-poly, PS2-style room full of objects that belong to the gift's recipient. Look around by tilting the phone (or dragging). Tap an object to pick it up, and the rooster pops in to shout something pseudo-intellectual about it. The code for the gift's lock is on a note hidden under the Rubik's cube.
+
+![Preview](docs/preview.png)
+
+## Run locally
+
+Any static file server works (ES modules don't load over `file://`):
+
+```sh
+python3 -m http.server 8000
+# open http://localhost:8000
+```
+
+The phone's gyroscope only works over **HTTPS** (GitHub Pages is fine). Locally, use drag.
+
+## What to change
+
+Everything personal is in `js/config.js`:
+
+- `code`: the three digits on the hidden note (must match the real lock)
+- intro texts and the rooster's welcome line
+- the rooster's lines for each object (`first` is said on the first pickup, then a random one from `lines`)
+- `roosterImages`: drop in real pixel art when it exists
+- `renderHeight`: lower means chunkier pixels
+
+## Structure
+
+| File | What it does |
+|---|---|
+| `index.html`, `style.css` | intro screen, HUD, rooster speech bubble |
+| `js/main.js` | renderer, gyro/drag look-around, tap to pick up, rooster talking |
+| `js/room.js` | the room and all objects, built in code (no model files yet) |
+| `js/rooster.js` | placeholder pixel rooster drawn from a character map |
+| `vendor/three.module.min.js` | three.js r170, vendored so it needs no CDN |
+| `assets/fonts/` | Press Start 2P + VT323 (OFL) |
+
+## Status: placeholder vs. final
+
+| Piece | Now | Could become |
+|---|---|---|
+| Rooster (sleeping / awake) | hand-made 26×23 pixel sprite | generated pixel art, 2 PNGs (transparent background) |
+| Room and objects | procedural low-poly shapes and tiny canvas textures | optional: low-poly `.glb` models and/or generated textures |
+| Sound | none | optional: lo-fi dream loop, rooster squawk on pop-up |
+| Hosting + QR | not set up | GitHub Pages and a QR code to that URL |

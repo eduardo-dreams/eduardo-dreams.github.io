@@ -140,6 +140,17 @@ html, body {
   pointer-events: auto;
 }
 
+/* faint animated film grain */
+#grain {
+  position: fixed; inset: -50%; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+  image-rendering: pixelated; background-size: 256px 256px;
+  animation: grain .5s steps(4) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); } 25% { transform: translate(-7%, 4%); }
+  50% { transform: translate(5%, -6%); } 75% { transform: translate(-3%, -2%); } 100% { transform: translate(0, 0); }
+}
+
 #flash {
   position: fixed; inset: 0; z-index: 20; background: #fff; pointer-events: none;
   opacity: 0; transition: opacity .6s ease;

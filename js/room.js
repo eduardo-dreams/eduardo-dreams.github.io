@@ -5,27 +5,8 @@ import * as THREE from '../vendor/three.module.min.js';
 import { CONFIG } from './config.js';
 import { drawRooster } from './rooster.js';
 import { meltAll, lightShaft, lightCone, voidSky, MELT } from './effects.js';
-
-// ---------- helpers ----------
-function canvasTex(w, h, draw, repeat) {
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c);
-  t.magFilter = THREE.NearestFilter;
-  t.minFilter = THREE.NearestFilter;
-  t.generateMipmaps = false;
-  t.colorSpace = THREE.SRGBColorSpace;
-  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); }
-  return t;
-}
-// deterministic pseudo random so the room looks the same every visit
-let seed = 7;
-const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-
-const lambert = (opts) => new THREE.MeshLambertMaterial(opts);
-const box = (w, h, d, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-const cyl = (rt, rb, h, seg, mat) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+import { canvasTex, rand, lambert, box, cyl, glow } from './util.js';
+import { buildOutside } from './outside.js';
 
 // ---------- textures ----------
 const woodFloor = canvasTex(64, 64, (g, w, h) => {
@@ -65,23 +46,6 @@ const rugTex = canvasTex(32, 48, (g, w, h) => {
   for (let band = 3; band < h; band += 12) for (let x = 0; x < w; x++) g.fillRect(x, band + Math.abs((x % 6) - 3) - 1, 1, 1);
   g.fillStyle = '#e8dcc4'; g.fillRect(0, 0, w, 1); g.fillRect(0, h - 1, w, 1); g.fillRect(0, 0, 1, h); g.fillRect(w - 1, 0, 1, h);
 });
-
-// soft glow used for lights (additive sprites = cheap fake bloom)
-const glowTex = canvasTex(32, 32, (g, w) => {
-  const grad = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.3, 'rgba(255,255,255,.45)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grad; g.fillRect(0, 0, w, w);
-});
-glowTex.magFilter = glowTex.minFilter = THREE.LinearFilter;
-function glow(color, size, opacity = 0.8) {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTex, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
-  }));
-  s.scale.set(size, size, 1);
-  return s;
-}
 
 // ---------- objects ----------
 function rubikCube() {
@@ -124,23 +88,37 @@ function codeNote() {
 function guitar() {
   const grp = new THREE.Group();
   const top = lambert({ color: '#d9a35b' });
+  const side = lambert({ color: '#7a4a24' });
   const dark = lambert({ color: '#4a2a14' });
-  const black = lambert({ color: '#140c08' });
-  const lower = cyl(0.21, 0.21, 0.1, 12, top); lower.rotation.x = Math.PI / 2;
-  const upper = cyl(0.16, 0.16, 0.1, 12, top); upper.rotation.x = Math.PI / 2; upper.position.y = 0.24;
-  const hole = cyl(0.06, 0.06, 0.102, 10, black); hole.rotation.x = Math.PI / 2; hole.position.y = 0.17;
-  const bridge = box(0.12, 0.025, 0.11, dark); bridge.position.y = -0.06;
-  const neck = box(0.055, 0.62, 0.04, dark); neck.position.set(0, 0.66, 0.02);
-  const head = box(0.08, 0.16, 0.035, dark); head.position.set(0, 1.04, 0.0); head.rotation.x = -0.2;
-  grp.add(lower, upper, hole, bridge, neck, head);
-  const strMat = lambert({ color: '#eeeeee', emissive: '#555555' });
-  for (let i = 0; i < 6; i++) {
-    const s = box(0.003, 1.0, 0.003, strMat); s.position.set(-0.02 + i * 0.008, 0.44, 0.055);
-    grp.add(s);
-  }
+  // flat details sit on the body; polygonOffset keeps them from flickering against it
+  const decal = (geo, color, y, z, offset = -2) => {
+    const m = new THREE.Mesh(geo, lambert({ color, polygonOffset: true, polygonOffsetFactor: offset, polygonOffsetUnits: offset }));
+    m.position.set(0, y, z); return m;
+  };
+  const lower = cyl(0.21, 0.21, 0.1, 14, [side, top, top]); lower.rotation.x = Math.PI / 2;
+  const upper = cyl(0.16, 0.16, 0.1, 14, [side, top, top]); upper.rotation.x = Math.PI / 2; upper.position.y = 0.24;
+  const rosette = decal(new THREE.RingGeometry(0.06, 0.078, 14), '#5a3418', 0.17, 0.0505, -1);
+  const hole = decal(new THREE.CircleGeometry(0.06, 14), '#140c08', 0.17, 0.051, -3);
+  const bridge = box(0.12, 0.025, 0.02, dark); bridge.position.set(0, -0.06, 0.06);
+  const neck = box(0.055, 0.62, 0.03, dark); neck.position.set(0, 0.66, 0.045);
+  const head = box(0.08, 0.16, 0.035, dark); head.position.set(0, 1.04, 0.035); head.rotation.x = -0.2;
+  grp.add(lower, upper, rosette, hole, bridge, neck, head);
+  // all six strings as one textured strip, smoothly filtered so they don't shimmer
+  const c = document.createElement('canvas'); c.width = 32; c.height = 4;
+  const g = c.getContext('2d');
+  for (let i = 0; i < 6; i++) { g.fillStyle = i < 3 ? '#f4e6c4' : '#e8e8ee'; g.fillRect(3 + i * 5, 0, i < 3 ? 2 : 1, 4); }
+  const strTex = new THREE.CanvasTexture(c);
+  strTex.colorSpace = THREE.SRGBColorSpace;
+  strTex.anisotropy = 4;
+  const strings = new THREE.Mesh(new THREE.PlaneGeometry(0.045, 1.03), new THREE.MeshLambertMaterial({
+    map: strTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, emissive: '#444444',
+  }));
+  strings.position.set(0, 0.455, 0.072);
+  strings.renderOrder = 2;
+  grp.add(strings);
   for (let i = 0; i < 6; i++) { // tuning pegs
     const p = cyl(0.008, 0.008, 0.04, 5, lambert({ color: '#cfcfcf' }));
-    p.rotation.z = Math.PI / 2; p.position.set(i < 3 ? -0.05 : 0.05, 0.99 + (i % 3) * 0.04, 0.0);
+    p.rotation.z = Math.PI / 2; p.position.set(i < 3 ? -0.05 : 0.05, 0.99 + (i % 3) * 0.04, 0.035);
     grp.add(p);
   }
   return grp;
@@ -225,10 +203,11 @@ function sparkle() {
 export function buildRoom(scene) {
   const VOID = '#141a36';
   scene.background = new THREE.Color(VOID);
-  scene.fog = new THREE.Fog(VOID, 3.6, 11);
+  scene.fog = new THREE.FogExp2(VOID, 0.055); // clear up close, thick in the distance
   const animated = []; // functions called every frame with (time, dt)
 
   const W = 4, H = 2.8, FRONT = -2.2, BACK = 3.4;
+  const WX = 0.2, WY = 1.7, WW = 1.4, WH = 1.1; // window opening
   const L = BACK - FRONT, MZ = (FRONT + BACK) / 2;
   const shell = new THREE.Group(); // everything in here dissolves towards the back
   scene.add(shell);
@@ -240,43 +219,42 @@ export function buildRoom(scene) {
   const wallMat = lambert({ map: wallpaper });
   const trim = lambert({ color: '#e8dcc4' });
   [[0, FRONT, 0, W], [-W / 2, MZ, Math.PI / 2, L], [W / 2, MZ, -Math.PI / 2, L]].forEach(([x, z, ry, len]) => {
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(len, H), wallMat);
-    wall.position.set(x, H / 2, z); wall.rotation.y = ry; shell.add(wall);
+    if (z !== FRONT) { // the front wall is built in pieces around the window below
+      const wall = new THREE.Mesh(new THREE.PlaneGeometry(len, H), wallMat);
+      wall.position.set(x, H / 2, z); wall.rotation.y = ry; shell.add(wall);
+    }
     const skirting = box(len, 0.1, 0.03, trim);
     skirting.position.set(x, 0.05, z); skirting.rotation.y = ry; skirting.translateZ(0.015); shell.add(skirting);
     const crown = box(len, 0.06, 0.04, trim);
     crown.position.set(x, H - 0.03, z); crown.rotation.y = ry; crown.translateZ(0.02); shell.add(crown);
   });
 
+  // front wall with a real opening for the window; UVs follow world position so the wallpaper lines up
+  [[-W / 2, WX - WW / 2, 0, H], [WX + WW / 2, W / 2, 0, H], [WX - WW / 2, WX + WW / 2, 0, WY - WH / 2], [WX - WW / 2, WX + WW / 2, WY + WH / 2, H]]
+    .forEach(([x0, x1, y0, y1]) => {
+      const geo = new THREE.PlaneGeometry(x1 - x0, y1 - y0);
+      geo.translate((x0 + x1) / 2, (y0 + y1) / 2, 0);
+      const p = geo.attributes.position, uv = geo.attributes.uv;
+      for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / L, p.getY(i) / H);
+      const piece = new THREE.Mesh(geo, wallMat); piece.position.z = FRONT; shell.add(piece);
+    });
+  // the wall's thickness inside the opening
+  [[WX, WY + WH / 2, WW, 0.02], [WX, WY - WH / 2, WW, 0.02], [WX - WW / 2, WY, 0.02, WH], [WX + WW / 2, WY, 0.02, WH]].forEach(([x, y, w, h]) => {
+    const r = box(w, h, 0.2, trim); r.position.set(x, y, FRONT - 0.1); shell.add(r);
+  });
+
   const rug = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.1), lambert({ map: rugTex }));
   rug.rotation.x = -Math.PI / 2; rug.position.set(0.15, 0.006, -0.35); shell.add(rug);
 
   // ---------- the window, straight ahead ----------
-  const WX = 0.2, WY = 1.7;
-  const skyTex = canvasTex(48, 36, (g, w, h) => {
-    const stops = ['#141c46', '#1e2c60', '#2c437a', '#45608f', '#7a7f8f', '#d08a52', '#f0b56a'];
-    for (let y = 0; y < h; y++) {
-      g.fillStyle = stops[Math.min(stops.length - 1, Math.floor((y / h) * stops.length))];
-      g.fillRect(0, y, w, 1);
-    }
-    g.fillStyle = '#fff3cc';
-    for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
-      if (x * x + y * y <= 30 && (x - 3) * (x - 3) + (y + 2) * (y + 2) > 22) g.fillRect(34 + x, 9 + y, 1, 1);
-    }
-    g.fillStyle = '#ffffff';
-    [[5, 3], [12, 7], [20, 2], [26, 11], [8, 14], [44, 4], [41, 17], [17, 15], [2, 9]].forEach(([x, y]) => g.fillRect(x, y, 1, 1));
-    g.fillStyle = '#8a93ad';
-    [[4, 22, 12], [26, 19, 10], [16, 26, 14]].forEach(([x, y, l]) => { g.fillRect(x, y, l, 2); g.fillRect(x + 2, y - 1, l - 5, 1); });
-    g.fillStyle = '#1c2236';
-    for (let x = 0; x < w; x++) { const hh = 4 + Math.round(Math.sin(x * 0.25) * 1.5 + Math.sin(x * 0.11) * 2); g.fillRect(x, h - hh, 1, hh); }
-  });
   const win = new THREE.Group();
-  win.add(new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.1), new THREE.MeshBasicMaterial({ map: skyTex, fog: false })));
+  // a faint bluish sheen of glass; the town outside is real geometry (outside.js)
+  win.add(new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), new THREE.MeshBasicMaterial({
+    color: '#0a1020', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
   const frameMat = lambert({ color: '#e8dcc4' });
   [[0, 0.58, 1.52, 0.07], [0, -0.58, 1.52, 0.07], [-0.72, 0, 0.07, 1.23], [0.72, 0, 0.07, 1.23], [0, 0, 0.05, 1.1], [0, 0.1, 1.4, 0.04]]
     .forEach(([x, y, w, h]) => { const f = box(w, h, 0.06, frameMat); f.position.set(x, y, 0.03); win.add(f); });
   const sill = box(1.7, 0.05, 0.2, frameMat); sill.position.set(0, -0.63, 0.08); win.add(sill);
-  const winGlow = glow('#7fa6ff', 2.2, 0.25); winGlow.position.set(0, 0, 0.3); win.add(winGlow);
   win.position.set(WX, WY, FRONT + 0.01); shell.add(win);
   const rod = cyl(0.015, 0.015, 2.3, 6, lambert({ color: '#8a6a3a' }));
   rod.rotation.z = Math.PI / 2; rod.position.set(WX, 2.45, FRONT + 0.12); shell.add(rod);
@@ -571,6 +549,32 @@ export function buildRoom(scene) {
 
   // everything built so far is part of the room shell and melts away at the back
   meltAll(shell);
+
+  // ---------- outside the window ----------
+  const outside = buildOutside(scene);
+  animated.push((t) => outside.update(t));
+
+  // ---------- low mist creeping in from the void ----------
+  const mistTex = canvasTex(64, 64, (g, w) => {
+    const img = g.createImageData(w, w);
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+      const v = 0.5 + 0.25 * Math.sin(x * 0.2 + Math.sin(y * 0.15) * 2) + 0.25 * Math.sin(y * 0.18 + Math.cos(x * 0.1) * 3);
+      const i = (y * w + x) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = Math.max(0, v - 0.35) * 255;
+    }
+    g.putImageData(img, 0, 0);
+  }, [2, 2]);
+  mistTex.magFilter = mistTex.minFilter = THREE.LinearFilter;
+  const mists = [];
+  [[0.05, 0.22, '#8fa6d8'], [0.16, 0.14, '#a8b8e8'], [0.3, 0.07, '#c0c8f0']].forEach(([y, op, col], i) => {
+    const tex = mistTex.clone(); tex.needsUpdate = true;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W + 6, 12), new THREE.MeshBasicMaterial({
+      map: tex, color: col, transparent: true, opacity: op, depthWrite: false,
+    }));
+    m.rotation.x = -Math.PI / 2; m.position.set(0, y, 2.5); m.renderOrder = 3;
+    scene.add(m); mists.push([tex, i]);
+  });
+  animated.push((t) => mists.forEach(([tex, i]) => { tex.offset.set(t * 0.006 * (i + 1), -t * 0.01 * (1 + i * 0.5)); }));
 
   // ---------- the void behind you ----------
   scene.add(voidSky());

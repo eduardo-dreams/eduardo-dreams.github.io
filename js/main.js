@@ -5,6 +5,17 @@ import { drawRooster } from './rooster.js';
 
 const $ = (id) => document.getElementById(id);
 
+// ---------- film grain overlay ----------
+{
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), img = g.createImageData(128, 128);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  document.getElementById('grain').style.backgroundImage = `url(${c.toDataURL()})`;
+}
+
 // ---------- intro ----------
 $('intro-title').textContent = CONFIG.intro.title;
 $('intro-sub').textContent = CONFIG.intro.subtitle;
@@ -19,6 +30,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 30);
 const EYE = new THREE.Vector3(0, 1.45, 1.1); // standing where the door used to be
+const NECK_OFFSET = new THREE.Vector3(0, 0.08, -0.1);
 camera.position.copy(EYE);
 camera.rotation.order = 'YXZ';
 
@@ -124,7 +136,9 @@ function updateCamera(time) {
   } else {
     camera.quaternion.setFromEuler(_e.set(pitch, yaw, 0, 'YXZ'));
   }
-  camera.position.copy(EYE);
+  // neck model: the eye sits a little in front of and above the pivot, so turning
+  // your head shifts it slightly and the town outside shows real parallax
+  camera.position.copy(NECK_OFFSET).applyQuaternion(camera.quaternion).sub(NECK_OFFSET).add(EYE);
   camera.position.y += Math.sin(time * 0.6) * 0.012; // gentle dreamy breathing
 }
 

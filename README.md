@@ -39,6 +39,8 @@ Everything personal is in `js/config.js`:
 | `js/main.js` | renderer, gyro/drag look-around, tap to pick up, rooster talking |
 | `js/room.js` | the room and all objects, built in code (no model files yet) |
 | `js/effects.js` | the room dissolving into the void, fake light rays, starry void sky |
+| `js/outside.js` | the night town seen through the window: houses, church, wax palms, mountains, floating lanterns |
+| `js/util.js` | small shared helpers (pixel textures, glow sprites) |
 | `js/rooster.js` | placeholder pixel rooster drawn from a character map |
 | `vendor/three.module.min.js` | three.js r170, vendored so it needs no CDN |
 | `assets/fonts/` | Press Start 2P + VT323 (OFL) |

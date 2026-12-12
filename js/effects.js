@@ -61,7 +61,7 @@ const beamMaterial = (color, strength) => new THREE.ShaderMaterial({
     varying float vAlong; varying float vSide;
     void main() {
       float edge = 1.0 - pow(abs(vSide * 2.0 - 1.0), 2.0);
-      float fade = pow(1.0 - vAlong, 1.6) * smoothstep(0.0, 0.08, vAlong);
+      float fade = pow(1.0 - vAlong, 1.6) * smoothstep(0.02, 0.3, vAlong);
       float shimmer = 0.85 + 0.15 * sin(uTime * 0.8 + vAlong * 6.0 + vSide * 3.0);
       gl_FragColor = vec4(uColor * edge * fade * shimmer * uStrength, 1.0);
     }`,

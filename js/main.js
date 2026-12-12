@@ -18,7 +18,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 30);
-const EYE = new THREE.Vector3(0, 1.45, 0.4);
+const EYE = new THREE.Vector3(0, 1.45, 1.1); // standing where the door used to be
 camera.position.copy(EYE);
 camera.rotation.order = 'YXZ';
 

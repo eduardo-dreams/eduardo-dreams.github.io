@@ -127,7 +127,6 @@ function startGyro() {
     window.addEventListener('click', ask, { once: true });
   }
 }
-}
 
 // tilt-to-look is simply always on once the phone's sensor answers (dragging still turns you too)
 function enableTilt() { if (!gyroOn) { gyroOn = true; needCalibrate = true; } }

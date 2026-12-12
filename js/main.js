@@ -1,7 +1,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { CONFIG } from './config.js';
 import { buildRoom } from './room.js';
-import { drawRooster } from './rooster.js';
+import { createRooster } from './rooster3d.js';
+import { createHudRooster } from './hudRooster.js';
+import { createIntro, READY_AT } from './intro.js';
 import { createCodeCloud } from './codecloud.js';
 
 const $ = (id) => document.getElementById(id);
@@ -21,8 +23,6 @@ const $ = (id) => document.getElementById(id);
 $('intro-title').textContent = CONFIG.intro.title;
 $('intro-sub').textContent = CONFIG.intro.subtitle;
 $('enter').textContent = CONFIG.intro.button;
-drawRooster($('intro-rooster'), { awake: false, image: CONFIG.roosterImages.sleeping });
-drawRooster($('pop-rooster'), { awake: true, image: CONFIG.roosterImages.awake });
 
 // ---------- three.js setup ----------
 const canvas = $('scene');
@@ -38,6 +38,16 @@ camera.rotation.order = 'YXZ';
 const room = buildRoom(scene);
 const { items, rubik } = room;
 const cloud = createCodeCloud(scene, CONFIG.code, room.cloudRest);
+const intro = createIntro({ renderer, roomScene: scene, roomEye: EYE });
+const hud = createHudRooster($('pop-rooster'));
+
+// the real (or stand-in) 3D rooster: sitting and dozing in the intro, standing next to the speech bubble
+Promise.all([createRooster('sitting'), createRooster('standing')]).then(([sitting, standing]) => {
+  intro.setRooster(sitting);
+  hud.setRooster(standing);
+  const snap = hud.snapshot();
+  if (snap) room.setPortrait(snap);
+}).catch((e) => console.error('rooster failed to load', e));
 // soft light from the viewer so things you hold up are never in shadow
 const headlight = new THREE.PointLight('#ffe2c4', 1.4, 2.2, 1.2);
 camera.add(headlight);
@@ -79,6 +89,7 @@ function resize() {
   // tall phone screens get a wider vertical FOV so you still see enough of the room sideways
   camera.fov = THREE.MathUtils.clamp(2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(29)) / camera.aspect)), 70, 92);
   camera.updateProjectionMatrix();
+  intro.resize(w / h);
 }
 window.addEventListener('resize', resize);
 resize();
@@ -278,7 +289,13 @@ function say(text) {
     out.textContent = text.slice(0, ++i);
     if (i >= text.length) clearInterval(typeTimer);
   }, 28);
+  hud.squawk(clock.elapsedTime);
   sayTimer = setTimeout(() => pop.classList.remove('show'), 2500 + text.length * 55);
+}
+/** say several lines one after another */
+function sayLines(lines, gap = 1400) {
+  let delay = 0;
+  lines.forEach((line) => { setTimeout(() => say(line), delay); delay += line.length * 28 + gap + 900; });
 }
 
 let hintTimer = null;
@@ -287,30 +304,50 @@ function showHint(text) { clearTimeout(hintTimer); $('hint').textContent = text;
 
 // ---------- loop ----------
 const clock = new THREE.Clock();
-let running = false;
+let mode = 'intro';
+let ready = false;
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
-  updateCamera(time);
-  animateItems(dt, time);
-  rubik.update(dt);
-  room.update(time);
-  cloud.update(time, camera);
-  renderer.render(scene, camera);
+  room.update(time); // keeps the room alive, also for the preview inside the dream bubble
+  if (mode === 'intro') {
+    intro.update(time, dt);
+    intro.renderPreview(time);
+    renderer.render(intro.scene, intro.camera);
+    if (!ready && intro.time(time) >= READY_AT) showReady();
+  } else {
+    updateCamera(time);
+    animateItems(dt, time);
+    rubik.update(dt);
+    cloud.update(time, camera);
+    renderer.render(scene, camera);
+    hud.render(time);
+  }
   requestAnimationFrame(frame);
 }
+canvas.classList.add('on');
+frame();
 
-// ---------- enter the dream ----------
+// ---------- intro -> room ----------
+function showReady() {
+  ready = true;
+  $('intro').classList.add('ready');
+}
+// tapping during the intro skips ahead to the button
+$('intro').addEventListener('click', (e) => {
+  if (!ready && e.target.id !== 'enter') intro.skip(clock.elapsedTime);
+});
 $('enter').addEventListener('click', () => {
   startGyro(); // must be called inside the tap for iOS permission
-  $('flash').classList.add('on');
   $('intro').classList.add('leaving');
-  if (!running) { running = true; frame(); }
-  setTimeout(() => {
+  intro.startFlight(clock.elapsedTime, () => {
+    // white flash at the end of the hyperspace flight, then the room
+    const flash = $('flash');
+    flash.style.transition = 'none'; flash.style.opacity = '1';
+    mode = 'room';
     $('intro').hidden = true;
     $('hud').hidden = false;
-    canvas.classList.add('on');
-    $('flash').classList.remove('on');
-    setTimeout(() => say(CONFIG.welcome), 1200);
-    hintTimer = setTimeout(hideHint, 12000);
-  }, 900);
+    requestAnimationFrame(() => { flash.style.transition = 'opacity 1.1s ease'; flash.style.opacity = '0'; });
+    setTimeout(() => sayLines(CONFIG.welcome), 1100);
+    hintTimer = setTimeout(hideHint, 14000);
+  });
 });

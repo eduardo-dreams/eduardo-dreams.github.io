@@ -21,7 +21,7 @@ html, body {
 #scene {
   position: fixed; inset: 0; width: 100vw; height: 100vh; display: block;
   image-rendering: pixelated;
-  opacity: 0; transition: opacity 1.2s ease;
+  opacity: 0; transition: opacity 1.5s ease;
 }
 #scene.on { opacity: 1; }
 
@@ -32,62 +32,23 @@ html, body {
   mix-blend-mode: multiply;
 }
 
-/* ---------- intro ---------- */
+/* ---------- intro (the 3D part renders on #scene; this is just the text + button) ---------- */
 #intro {
   position: fixed; inset: 0; z-index: 10;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 14px; padding: 24px; text-align: center;
-  background: linear-gradient(#0b0820, #24164a 70%, #3a2160);
-  transition: opacity 1s ease, transform 1.2s ease;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  padding: 24px 24px calc(48px + env(safe-area-inset-bottom)); text-align: center;
+  transition: opacity .6s ease;
 }
-#intro.leaving { opacity: 0; transform: scale(1.6); pointer-events: none; }
-.stars {
-  position: absolute; inset: 0; pointer-events: none;
-  background-image:
-    radial-gradient(2px 2px at 20% 15%, #fff 50%, transparent 51%),
-    radial-gradient(2px 2px at 70% 10%, #ffe9a8 50%, transparent 51%),
-    radial-gradient(2px 2px at 85% 30%, #fff 50%, transparent 51%),
-    radial-gradient(2px 2px at 10% 40%, #cfe 50%, transparent 51%),
-    radial-gradient(2px 2px at 50% 25%, #fff 50%, transparent 51%),
-    radial-gradient(2px 2px at 35% 5%, #fff 50%, transparent 51%),
-    radial-gradient(2px 2px at 92% 55%, #ffe9a8 50%, transparent 51%),
-    radial-gradient(2px 2px at 6% 70%, #fff 50%, transparent 51%);
-  animation: twinkle 3s steps(2) infinite;
+#intro.leaving, #intro.leaving .intro-text { opacity: 0; pointer-events: none; }
+#intro[hidden] { display: none; }
+#intro .intro-text {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  opacity: 0; transform: translateY(12px); transition: opacity 1.2s ease, transform 1.2s ease;
+  pointer-events: none;
 }
-@keyframes twinkle { 50% { opacity: .55; } }
-
-.dream-cloud { position: relative; width: 220px; height: 150px; }
-.cloud {
-  position: absolute; right: 0; top: 0; width: 170px; height: 110px;
-  background: #f5ead2; border-radius: 50%;
-  box-shadow: -40px 20px 0 -10px #f5ead2, 40px 25px 0 -14px #f5ead2, 0 0 30px #b9a3ff;
-  display: grid; place-items: center;
-  animation: bob 3s ease-in-out infinite;
-}
-.cloud-inner {
-  font-family: 'PressStart'; font-size: 34px; color: #5a3a9a;
-  animation: bob 2s ease-in-out infinite reverse;
-}
-.puff { position: absolute; background: #f5ead2; border-radius: 50%; box-shadow: 0 0 12px #b9a3ff; }
-.p1 { width: 12px; height: 12px; left: 20px; bottom: 0; }
-.p2 { width: 18px; height: 18px; left: 34px; bottom: 16px; }
-.p3 { width: 26px; height: 26px; left: 52px; bottom: 38px; }
-@keyframes bob { 50% { transform: translateY(-6px); } }
-
-.sleeper { position: relative; }
-#intro-rooster { width: 208px; height: auto; }
-.zzz { position: absolute; right: -10px; top: -10px; font-family: 'PressStart'; color: #b9a3ff; }
-.zzz span { position: absolute; opacity: 0; animation: zz 3s linear infinite; }
-.zzz span:nth-child(2) { animation-delay: 1s; font-size: 1.3em; }
-.zzz span:nth-child(3) { animation-delay: 2s; font-size: 1.7em; }
-@keyframes zz {
-  0% { opacity: 0; transform: translate(0, 0); }
-  20% { opacity: 1; }
-  100% { opacity: 0; transform: translate(30px, -60px); }
-}
-
-#intro h1 { font-family: 'PressStart'; font-size: 22px; margin: 8px 0 0; letter-spacing: 2px; }
-#intro p { font-size: 26px; margin: 0; color: #d9cdf5; }
+#intro.ready .intro-text { opacity: 1; transform: none; pointer-events: auto; }
+#intro h1 { font-family: 'PressStart'; font-size: 22px; margin: 0; letter-spacing: 2px; text-shadow: 3px 3px 0 #0b0820; }
+#intro p { font-size: 26px; margin: 0; color: #d9cdf5; text-shadow: 2px 2px 0 #0b0820; }
 
 .pixel-btn {
   font-family: 'PressStart'; font-size: 13px; color: #24164a;
@@ -107,9 +68,7 @@ html, body {
   transform: translateY(-140%); transition: transform .35s cubic-bezier(.3, 1.6, .5, 1);
 }
 #pop.show { transform: translateY(0); }
-#pop-rooster { width: 104px; height: auto; flex: none; margin-top: 8px; }
-#pop.show #pop-rooster { animation: squawk .25s steps(2) 3; }
-@keyframes squawk { 50% { transform: translateY(-4px) rotate(-4deg); } }
+#pop-rooster { width: 96px; height: auto; flex: none; margin-top: -6px; }
 
 #bubble {
   position: relative; flex: 1; max-width: 420px;

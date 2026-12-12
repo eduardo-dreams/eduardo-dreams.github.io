@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#0b0820">
   <title>A rooster's dream</title>
   <link rel="stylesheet" href="style.css">
+  <!-- three.js addons import "three" by name; point it at the vendored build -->
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 </head>
 <body>
   <!-- 3D dream room renders here -->
@@ -13,20 +15,12 @@
   <div id="vignette"></div>
   <div id="grain"></div>
 
-  <!-- Intro: the sleeping rooster -->
   <section id="intro">
-    <div class="stars"></div>
-    <div class="dream-cloud">
-      <span class="puff p1"></span><span class="puff p2"></span><span class="puff p3"></span>
-      <div class="cloud"><div class="cloud-inner">?</div></div>
+    <div class="intro-text">
+      <h1 id="intro-title"></h1>
+      <p id="intro-sub"></p>
+      <button id="enter" class="pixel-btn"></button>
     </div>
-    <div class="sleeper">
-      <div class="zzz"><span>z</span><span>z</span><span>Z</span></div>
-      <canvas id="intro-rooster" class="pixel"></canvas>
-    </div>
-    <h1 id="intro-title"></h1>
-    <p id="intro-sub"></p>
-    <button id="enter" class="pixel-btn"></button>
   </section>
 
   <!-- In-room HUD -->

@@ -3,7 +3,6 @@
 // room dissolves into a starry void (see effects.js).
 import * as THREE from '../vendor/three.module.min.js';
 import { CONFIG } from './config.js';
-import { drawRooster } from './rooster.js';
 import { meltAll, lightShaft, lightCone, voidSky, MELT } from './effects.js';
 import { canvasTex, rand, lambert, box, cyl, glow } from './util.js';
 import { buildOutside } from './outside.js';
@@ -77,7 +76,7 @@ function brainModel() {
 }
 
 // floating chess pieces, a board and dice for the void
-function boardGame() {
+export function boardGame() {
   const pieces = [];
   const prof = (pts) => pts.map(([x, y]) => new THREE.Vector2(x, y));
   const shapes = {
@@ -389,11 +388,8 @@ export function buildRoom(scene) {
   animated.push((t) => { blob.position.y = 0.14 + (Math.sin(t * 0.8) * 0.5 + 0.5) * 0.13; });
 
   // portrait of the dreamer above the bed
-  const portrait = canvasTex(28, 26, (g) => {
-    g.fillStyle = '#9fb8c8'; g.fillRect(0, 0, 28, 26);
-    const c = document.createElement('canvas'); drawRooster(c, { awake: true });
-    g.drawImage(c, 1, 2);
-  });
+  // painted in by main.js once the 3D rooster is loaded (setPortrait)
+  const portrait = canvasTex(56, 52, (g) => { g.fillStyle = '#9fb8c8'; g.fillRect(0, 0, 56, 52); });
   const pf = new THREE.Group();
   pf.add(new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.46), lambert({ map: portrait })));
   const pframe = box(0.6, 0.56, 0.03, lambert({ color: '#b08a4a' })); pframe.position.z = -0.02; pf.add(pframe);
@@ -790,6 +786,14 @@ export function buildRoom(scene) {
   return {
     items,
     rubik,
+    /** paint the rooster portrait above the bed from a rendered canvas */
+    setPortrait(src) {
+      const c = portrait.image, g = c.getContext('2d');
+      g.fillStyle = '#9fb8c8'; g.fillRect(0, 0, c.width, c.height);
+      g.imageSmoothingEnabled = false;
+      g.drawImage(src, 0, 0, c.width, c.height);
+      portrait.needsUpdate = true;
+    },
     cloudRest: new THREE.Vector3(WX, 1.95, -1.05), // where the code cloud settles, above the desk
     update: (t) => { const dt = Math.min(0.05, t - last); last = t; animated.forEach((f) => f(t, dt)); },
   };

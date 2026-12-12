@@ -10,19 +10,30 @@ export const CONFIG = {
     button: 'Enter the dream',
   },
 
-  // First thing the rooster says once you are inside the room.
-  welcome: 'You wandered into my dream. Your gift is locked... but the answer sleeps somewhere in this room. Touch things.',
+  // What the rooster says once you are inside his dream, one after another.
+  welcome: [
+    'Where am I...',
+    'Wait. Is this... my dream? Something here is locked. The answer sleeps somewhere in this room. Touch things.',
+  ],
 
   // Said when the cube is solved and the cloud with the code appears.
   cubeSolved: 'Order from chaos! Look up. The dream has written something down for you.',
   // Said when picking up the cube again after it is solved.
   cubeSolvedAgain: 'Solved, perfect, and therefore slightly boring. The numbers are in the cloud.',
 
-  // Optional: replace the procedural placeholder rooster with real pixel art.
-  // Put PNGs in assets/ and set the paths, e.g. 'assets/rooster-sleep.png'.
-  roosterImages: {
-    sleeping: null,
-    awake: null,
+  // The 3D rooster (made in Blender, sources in assets/rooster/source). With url: null a simple stand-in is used.
+  // `rig` (optional) says where the neck bends for nodding off, in model space after scaling
+  // the model to 1 unit tall: { neck, band, pivot: [x, y, z], eyes: [[x, y, z], ...] }.
+  rooster3d: {
+    sitting: {
+      url: 'assets/rooster/rooster-sitting.glb',
+      asleepUrl: 'assets/rooster/rooster-sitting-asleep.glb', // same model with the eyes shut
+      rig: { neck: 0.6, band: 0.05, zGate: [0.1, 0.22], pivot: [0, 0.57, 0.28] },
+    },
+    standing: {
+      url: 'assets/rooster/rooster-standing.glb',
+      rig: { neck: 0.66, band: 0.05, zGate: [0.08, 0.2], pivot: [0, 0.63, 0.2] },
+    },
   },
 
   // Optional: up to 3 photos for the frames on the right wall, e.g. ['assets/photo1.jpg'].

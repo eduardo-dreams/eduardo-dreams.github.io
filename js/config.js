@@ -12,6 +12,7 @@ export const CONFIG = {
   // Small labels.
   labels: {
     pageTitle: "Eduardo's Dream", // browser tab title
+    goodnight: 'GOOD NIGHT', // the button that sends Eduardo to sleep
     poster: 'NANI?', // the word on the magic poster
   },
 

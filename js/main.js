@@ -322,7 +322,18 @@ document.title = CONFIG.labels.pageTitle;
 startGyro(); // listen during the intro already, so tilt is ready on arrival
 
 // ---------- intro -> room ----------
-// the intro flies into the dream bubble by itself; tapping during it skips ahead
+// "Good night" starts the story. Being a real tap, it also lets iPhones ask for tilt access
+// and makes sure every browser hands out tilt data from here on.
+const goodnight = $('goodnight');
+goodnight.textContent = CONFIG.labels.goodnight;
+goodnight.addEventListener('click', () => {
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    DeviceOrientationEvent.requestPermission().catch(() => {});
+  }
+  intro.start(clock.elapsedTime);
+  goodnight.classList.add('gone');
+});
+// once the story runs, tapping skips ahead; it then flies into the dream bubble by itself
 canvas.addEventListener('pointerup', () => { if (mode === 'intro') intro.skip(clock.elapsedTime); });
 function enterRoom() {
   // white flash at the end of the hyperspace flight, then the room

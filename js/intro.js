@@ -154,26 +154,30 @@ export function createIntro({ renderer, roomScene, roomEye, onArrive }) {
 
   // ---------- timeline ----------
   let flight = null; // { start, onDone }
-  let offset = 0; // skipping ahead shifts the intro's clock
+  let offset = 0;        // skipping ahead shifts the intro's clock
+  let started = null;    // the story waits (Eduardo awake, blinking) until "Good night" is tapped
+  const timeline = (now) => (started === null ? 0 : now - started + offset);
   const _v = new THREE.Vector3(), _look = new THREE.Vector3();
 
-  function update(t, dt) {
-    t += offset;
+  function update(now, dt) {
+    const t = timeline(now); // story time (0 until started)
+    const a = now;           // ambient time, for gentle idle motion
     // camera: a slow drift around the sleeper
     if (!flight) {
-      camera.position.set(CAM0.x + Math.sin(t * 0.15) * 0.3, CAM0.y + Math.sin(t * 0.2) * 0.05 + smooth(5, 9, t) * 0.3, CAM0.z + smooth(4.5, 9, t) * 1.3);
+      camera.position.set(CAM0.x + Math.sin(a * 0.15) * 0.3, CAM0.y + Math.sin(a * 0.2) * 0.05 + smooth(5, 9, t) * 0.3, CAM0.z + smooth(4.5, 9, t) * 1.3);
       camera.lookAt(LOOK.x, LOOK.y - 0.35 + smooth(5, 9, t) * 0.9, LOOK.z);
     }
 
     if (rooster) {
       const nod = nodAt(t);
       rooster.setNod(nod);
-      rooster.setEyesClosed(t > 3.0);
+      const blink = started === null && (a % 3.3) < 0.13; // awake and waiting: an occasional blink
+      rooster.setEyesClosed(t > 3.0 || blink);
       const breathe = t > 4.4 ? Math.sin(t * 1.6) * 0.015 : 0;
       rooster.group.scale.set(1, 1 + breathe, 1);
-      rooster.group.rotation.y = 0.6 + Math.sin(t * 0.3) * 0.05;
-      rooster.group.position.y = 0.05 + Math.sin(t * 0.7) * 0.03; // floating, nothing under him
-      rooster.group.rotation.z = Math.sin(t * 0.45) * 0.03;
+      rooster.group.rotation.y = 0.6 + Math.sin(a * 0.3) * 0.05 + (started === null ? Math.sin(a * 0.5) * 0.12 : 0);
+      rooster.group.position.y = 0.05 + Math.sin(a * 0.7) * 0.03; // floating, nothing under him
+      rooster.group.rotation.z = Math.sin(a * 0.45) * 0.03;
     }
 
     // the void forming
@@ -255,12 +259,15 @@ export function createIntro({ renderer, roomScene, roomEye, onArrive }) {
     },
     /** render the room into the bubble texture (only while the bubble is visible) */
     renderPreview(t) {
-      if (t + offset < 6.8) return;
+      if (timeline(t) < 6.8) return;
       renderer.setRenderTarget(rt);
       renderer.render(roomScene, previewCam);
       renderer.setRenderTarget(null);
     },
     update,
-    skip(now) { if (!flight) offset = Math.max(offset, SKIP_TO - now); },
+    /** "Good night" was tapped: the story begins */
+    start(now) { if (started === null) started = now; },
+    get started() { return started !== null; },
+    skip(now) { if (started !== null && !flight) offset = Math.max(offset, SKIP_TO - (now - started)); },
   };
 }

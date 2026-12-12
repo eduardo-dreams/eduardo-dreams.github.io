@@ -5,6 +5,7 @@ import { createRooster } from './rooster3d.js';
 import { createHudRooster } from './hudRooster.js';
 import { createIntro } from './intro.js';
 import { createCodeCloud } from './codecloud.js';
+import { glow } from './util.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -73,6 +74,35 @@ for (const it of items) {
   hitTargets.push(proxy);
 }
 const byKey = Object.fromEntries(items.map((it) => [it.key, it]));
+
+// The cube is not there when you arrive: it slips onto the desk the first time its spot is
+// out of view, so the puzzle can't be solved without looking around first.
+let cubeShown = false;
+byKey.rubik.obj.visible = false;
+byKey.rubik.sparkle.visible = false;
+const _frustum = new THREE.Frustum(), _pv = new THREE.Matrix4();
+const cubeSpot = new THREE.Sphere(byKey.rubik.home.clone(), 0.8); // generous: you have to really look to the side
+function maybeShowCube() {
+  if (cubeShown) return;
+  camera.updateMatrixWorld();
+  _frustum.setFromProjectionMatrix(_pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  if (_frustum.intersectsSphere(cubeSpot)) return;
+  cubeShown = true;
+  byKey.rubik.obj.visible = true;
+  byKey.rubik.sparkle.visible = true;
+}
+
+// a very faint, soft glow around objects nobody has picked up yet, after a while without taps
+const GLOW_SIZE = { guitar: 1.2, hat: 1.05, magic: 0.95, brain: 0.7, coffee: 0.75 };
+const softGlows = items.filter((it) => GLOW_SIZE[it.key]).map((it, i) => {
+  const g = glow('#ffe6b8', GLOW_SIZE[it.key], 0);
+  it.obj.updateMatrixWorld(true);
+  g.position.copy(it.obj.localToWorld(new THREE.Vector3(0, HELD[it.key].center, 0)));
+  g.visible = false;
+  scene.add(g);
+  return { it, g, phase: i * 1.3 };
+});
+let softGlow = 0;
 window.__dream = { camera, items, THREE, rubik }; // handy for debugging in the console
 
 function resize() {
@@ -182,7 +212,7 @@ function tap(x, y) {
     const cubeHits = ray.intersectObjects(rubik.cubies, true);
     if (cubeHits.length && rubik.twistFromHit(cubeHits[0])) return;
   }
-  const hits = ray.intersectObjects(hitTargets, false);
+  const hits = ray.intersectObjects(hitTargets.filter((p) => p.userData.item.obj.visible), false);
   const it = hits.length ? hits[0].object.userData.item : null;
   if (top() && (!it || it.held)) { putDown(top()); return; } // tapping empty space or the held thing puts it back
   if (it) pickUp(it);
@@ -307,8 +337,15 @@ function frame() {
     updateCamera(time);
     animateItems(dt, time);
     rubik.update(dt);
-    const wantGlow = !rubik.isSolved() && !byKey.rubik.held && time - lastTap > CONFIG.cubeGlowAfter ? 1 : 0;
+    maybeShowCube();
+    const wantGlow = cubeShown && !rubik.isSolved() && !byKey.rubik.held && time - lastTap > CONFIG.cubeGlowAfter ? 1 : 0;
     cubeGlow += (wantGlow - cubeGlow) * Math.min(1, dt * 1.5);
+    softGlow += ((time - lastTap > CONFIG.objectGlowAfter ? 1 : 0) - softGlow) * Math.min(1, dt * 0.8);
+    softGlows.forEach(({ it, g, phase }) => {
+      const k = it.timesPicked || it.held ? 0 : softGlow;
+      g.visible = k > 0.01;
+      g.material.opacity = k * (0.3 + 0.1 * Math.sin(time * 1.4 + phase));
+    });
     rubik.setGlow(cubeGlow, time);
     cloud.update(time, camera);
     renderer.render(scene, camera);

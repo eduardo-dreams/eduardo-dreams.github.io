@@ -25,6 +25,9 @@ export const CONFIG = {
   // Seconds without any tap before the Rubik's cube starts to glow softly (until it is solved).
   cubeGlowAfter: 7,
 
+  // Seconds without any tap before the objects nobody has picked up yet glow very faintly.
+  objectGlowAfter: 15,
+
   // Said when the cube is solved and the cloud with the code appears.
   cubeSolved: 'Ohhh very impressive',
 

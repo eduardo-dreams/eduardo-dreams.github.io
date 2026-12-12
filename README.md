@@ -54,7 +54,7 @@ Everything personal is in `js/config.js`:
 
 | Piece | Now | Could become |
 |---|---|---|
-| Rooster (sleeping / awake) | hand-made 26×23 pixel sprite | generated pixel art, 2 PNGs (transparent background) |
+| Rooster | the real low-poly Blender model (sitting + standing) | done |
 | Room and objects | procedural low-poly shapes and tiny canvas textures (bed, desk, window, rug, fairy lights, clouds, posters...) | optional: low-poly `.glb` models and/or generated textures |
 | Sound | none | optional: lo-fi dream loop, rooster squawk on pop-up |
 | Photos in frames | pixel placeholders | 3 real photos via `photos` in config |

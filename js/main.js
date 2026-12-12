@@ -113,17 +113,20 @@ function onOrientation(ev) {
 }
 
 function startGyro() {
-  const listen = () => {
-    window.addEventListener('deviceorientation', onOrientation);
-  };
+  // listen straight away: Android (and any browser that doesn't ask) sends tilt data without a tap
+  window.addEventListener('deviceorientation', onOrientation);
+  // iPhone/iPad only send it after the visitor allowed it, and Apple only lets a page ask
+  // from inside a tap. So ask on the very first tap anywhere (skipping the intro counts too).
   if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-    // iPhone/iPad: the permission prompt may only appear after a tap, so ask on the first one
-    window.addEventListener('pointerup', () => {
-      DeviceOrientationEvent.requestPermission().then((r) => { if (r === 'granted') listen(); }).catch(() => {});
-    }, { once: true });
-  } else {
-    listen(); // Android and others: no permission needed
+    let asked = false;
+    const ask = () => {
+      if (asked) return; asked = true;
+      DeviceOrientationEvent.requestPermission().catch(() => {});
+    };
+    window.addEventListener('touchend', ask, { once: true });
+    window.addEventListener('click', ask, { once: true });
   }
+}
 }
 
 // tilt-to-look is simply always on once the phone's sensor answers (dragging still turns you too)

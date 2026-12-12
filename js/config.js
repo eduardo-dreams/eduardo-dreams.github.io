@@ -20,6 +20,9 @@ export const CONFIG = {
     awake: null,
   },
 
+  // Optional: up to 3 photos for the frames on the right wall, e.g. ['assets/photo1.jpg'].
+  photos: [],
+
   // Internal render height in pixels. Lower = chunkier, more retro.
   renderHeight: 380,
 

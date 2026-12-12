@@ -28,8 +28,8 @@ html, body {
 /* soft dreamy edges over the 3D view */
 #vignette {
   position: fixed; inset: 0; pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 45%, rgba(40, 10, 70, .55) 100%);
-  mix-blend-mode: multiply;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(255, 205, 240, .5) 100%);
+  mix-blend-mode: screen;
 }
 
 /* ---------- intro ---------- */

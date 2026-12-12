@@ -4,6 +4,11 @@ A small gift website you reach by scanning a QR code. A pixel rooster is asleep 
 
 ![Preview](docs/preview.png)
 
+## Publish on GitHub Pages
+
+One-time setup in the repo on github.com: **Settings → Pages → Build and deployment → Source: "Deploy from a branch" → Branch: `claude/happy-hypatia-27als7`, folder `/ (root)` → Save.**
+After a minute the site is live at **https://trnk27.github.io/eduardo-dreams/**, and every push to that branch updates it. Point the QR code at that URL.
+
 ## Run locally
 
 Any static file server works (ES modules don't load over `file://`):
@@ -23,6 +28,7 @@ Everything personal is in `js/config.js`:
 - intro texts and the rooster's welcome line
 - the rooster's lines for each object (`first` is said on the first pickup, then a random one from `lines`)
 - `roosterImages`: drop in real pixel art when it exists
+- `photos`: up to 3 images for the picture frames on the right wall (placeholders until then)
 - `renderHeight`: lower means chunkier pixels
 
 ## Structure
@@ -41,6 +47,7 @@ Everything personal is in `js/config.js`:
 | Piece | Now | Could become |
 |---|---|---|
 | Rooster (sleeping / awake) | hand-made 26×23 pixel sprite | generated pixel art, 2 PNGs (transparent background) |
-| Room and objects | procedural low-poly shapes and tiny canvas textures | optional: low-poly `.glb` models and/or generated textures |
+| Room and objects | procedural low-poly shapes and tiny canvas textures (bed, desk, window, rug, fairy lights, clouds, posters...) | optional: low-poly `.glb` models and/or generated textures |
 | Sound | none | optional: lo-fi dream loop, rooster squawk on pop-up |
-| Hosting + QR | not set up | GitHub Pages and a QR code to that URL |
+| Photos in frames | pixel placeholders | 3 real photos via `photos` in config |
+| Hosting + QR | Pages needs the one-time switch above | QR code to the Pages URL |

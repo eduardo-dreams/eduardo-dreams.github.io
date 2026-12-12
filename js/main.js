@@ -22,7 +22,8 @@ const EYE = new THREE.Vector3(0, 1.45, 0.4);
 camera.position.copy(EYE);
 camera.rotation.order = 'YXZ';
 
-const { items, dust } = buildRoom(scene);
+const room = buildRoom(scene);
+const { items } = room;
 // soft light from the viewer so things you hold up are never in shadow
 const headlight = new THREE.PointLight('#ffe2c4', 1.4, 2.2, 1.2);
 camera.add(headlight);
@@ -61,13 +62,15 @@ function resize() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, CONFIG.renderHeight / h));
   renderer.setSize(w, h, true);
   camera.aspect = w / h;
+  // tall phone screens get a wider vertical FOV so you still see enough of the room sideways
+  camera.fov = THREE.MathUtils.clamp(2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(29)) / camera.aspect)), 70, 92);
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize);
 resize();
 
 // ---------- looking around: drag + gyroscope ----------
-let yaw = 0, pitch = -0.12;            // used when gyro is off
+let yaw = 0, pitch = -0.02;            // used when gyro is off
 let gyroOn = false, gyroAvailable = false;
 let yawOffset = 0, needCalibrate = true;
 const deviceQ = new THREE.Quaternion();
@@ -265,8 +268,7 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
   updateCamera(time);
   animateItems(dt, time);
-  dust.rotation.y = time * 0.02;
-  dust.position.y = Math.sin(time * 0.3) * 0.05;
+  room.update(time);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }

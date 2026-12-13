@@ -359,16 +359,15 @@ document.title = CONFIG.labels.pageTitle;
 startGyro(); // listen during the intro already, so tilt is ready on arrival
 
 // ---------- intro -> room ----------
-// "Good night" starts the story. Being a real tap, it also lets iPhones ask for tilt access
-// and makes sure every browser hands out tilt data from here on.
-const goodnight = $('goodnight');
-goodnight.textContent = CONFIG.labels.goodnight;
-goodnight.addEventListener('click', () => {
+// Tapping Eduardo (he glows softly while he waits) starts the story. Being a real tap, it also
+// lets iPhones ask for tilt access and makes sure every browser hands out tilt data from here on.
+canvas.addEventListener('click', (e) => {
+  if (mode !== 'intro' || intro.started) return;
+  const ndc = new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  if (!intro.tryStart(ndc, clock.elapsedTime)) return;
   if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
     DeviceOrientationEvent.requestPermission().catch(() => {});
   }
-  intro.start(clock.elapsedTime);
-  goodnight.classList.add('gone');
 });
 // once the story runs, tapping skips ahead; it then flies into the dream bubble by itself
 canvas.addEventListener('pointerup', () => { if (mode === 'intro') intro.skip(clock.elapsedTime); });

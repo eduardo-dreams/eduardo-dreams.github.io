@@ -84,14 +84,6 @@ html, body {
   50% { transform: translate(5%, -6%); } 75% { transform: translate(-3%, -2%); } 100% { transform: translate(0, 0); }
 }
 
-#goodnight {
-  position: fixed; z-index: 10; left: 50%; bottom: calc(6vh + env(safe-area-inset-bottom));
-  transform: translateX(-50%); font-size: 14px; padding: 16px 22px;
-  transition: opacity .8s ease, transform .8s ease; animation: nod 2.4s ease-in-out infinite;
-}
-#goodnight.gone { opacity: 0; pointer-events: none; transform: translate(-50%, 12px); animation: none; }
-@keyframes nod { 50% { transform: translate(-50%, -4px); } }
-
 #flash {
   position: fixed; inset: 0; z-index: 20; background: #fff; pointer-events: none;
   opacity: 0; transition: opacity .6s ease;

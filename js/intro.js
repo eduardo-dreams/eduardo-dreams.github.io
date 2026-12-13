@@ -43,6 +43,11 @@ export function createIntro({ renderer, roomScene, roomEye, onArrive }) {
   const lantern = new THREE.PointLight('#ffbf6a', 3.2, 6, 1.4); lantern.position.set(1.1, 0.9, 1.1); scene.add(lantern);
   const rim = new THREE.DirectionalLight('#8fb0ff', 1.2); rim.position.set(-1.5, 2.5, -3); scene.add(rim);
   let rooster = null;
+  // a soft glow behind him while he waits: tap Eduardo to send him to sleep
+  const waitGlow = glow('#ffd9a0', 2.0, 0); waitGlow.position.set(SHIFT_X, 0.55, -0.45); scene.add(waitGlow);
+  const waitGlow2 = glow('#9fb4ff', 2.8, 0); waitGlow2.position.set(SHIFT_X, 0.6, -0.6); scene.add(waitGlow2);
+  const tapSphere = new THREE.Sphere(new THREE.Vector3(SHIFT_X, 0.55, 0), 0.75); // generous: anywhere on him counts
+  const tapRay = new THREE.Raycaster();
 
   // ---------- the void ----------
   const sky = voidSky();
@@ -180,6 +185,12 @@ export function createIntro({ renderer, roomScene, roomEye, onArrive }) {
       rooster.group.rotation.z = Math.sin(a * 0.45) * 0.03;
     }
 
+    // the waiting glow: gently breathing, fading away once he starts to doze
+    const wait = started === null ? 1 : Math.max(0, 1 - (now - started) / 1.6);
+    waitGlow.material.opacity = wait * (0.42 + 0.14 * Math.sin(a * 1.8));
+    waitGlow2.material.opacity = wait * (0.22 + 0.08 * Math.sin(a * 1.3 + 1));
+    waitGlow.visible = waitGlow2.visible = wait > 0.01;
+
     // the void forming
     const v = smooth(3.4, 7.2, t);
     scene.background.copy(DARK).lerp(VOIDC, v);
@@ -267,6 +278,14 @@ export function createIntro({ renderer, roomScene, roomEye, onArrive }) {
     update,
     /** "Good night" was tapped: the story begins */
     start(now) { if (started === null) started = now; },
+    /** tap at a screen point (normalised -1..1); starts the story if it hits Eduardo */
+    tryStart(ndc, now) {
+      if (started !== null) return false;
+      tapRay.setFromCamera(ndc, camera);
+      if (!tapRay.ray.intersectsSphere(tapSphere)) return false;
+      started = now;
+      return true;
+    },
     get started() { return started !== null; },
     skip(now) { if (started !== null && !flight) offset = Math.max(offset, SKIP_TO - (now - started)); },
   };

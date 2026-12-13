@@ -1,14 +1,13 @@
 # A rooster's dream
 
-A small gift website you reach by scanning a QR code. It opens on Eduardo, a low-poly rooster, floating awake in the dark; tapping "GOOD NIGHT" (which also unlocks tilt on every phone) makes him doze off; a starry void forms around him, a dream bubble opens above his head, and the view flies through hyperspace into the bubble (tap to skip ahead). Inside is his dream: a low-poly, PS2-style room full of objects that belong to the gift's recipient. You stand at the back of a small room whose back wall has dissolved into a starry void, with the door floating out there. Look around by tilting the phone (or dragging). Tap an object to pick it up, and the rooster pops in to shout something pseudo-intellectual about it. The Rubik's cube only appears on the desk once you have looked away from it (so you have to look around first). It is two twists from solved (tap a face to turn it: right face, then top face). Solving it makes a dream cloud rise with the code for the gift's lock. Putting the cube down unsolved resets it to two twists away.
+A small gift website you reach by scanning a QR code. It opens on Eduardo, a low-poly rooster, floating awake in the dark with a soft glow behind him; tapping him (which also unlocks tilt on every phone) makes him doze off; a starry void forms around him, a dream bubble opens above his head, and the view flies through hyperspace into the bubble (tap to skip ahead). Inside is his dream: a low-poly, PS2-style room full of objects that belong to the gift's recipient. You stand at the back of a small room whose back wall has dissolved into a starry void, with the door floating out there. Look around by tilting the phone (or dragging). Tap an object to pick it up, and the rooster pops in to shout something pseudo-intellectual about it. The Rubik's cube only appears on the desk once you have looked away from it (so you have to look around first). It is two twists from solved (tap a face to turn it: right face, then top face). Solving it makes a dream cloud rise with the code for the gift's lock. Putting the cube down unsolved resets it to two twists away.
 
 ![Preview](docs/preview.png)
 
-## Publish on Netlify
+## Publishing
 
-The site is hosted on Netlify (free), connected to this repository: every push deploys automatically.
-`netlify.toml` tells Netlify to publish only the site files (no README, screenshots, QR files or Blender sources).
-Point the QR code at the Netlify address (or a custom domain added in Netlify).
+The site is served by GitHub Pages at **https://eduardo-dreams.github.io/** (this repository, branch
+`claude/happy-hypatia-27als7`, root folder). Every push goes live within a minute or two.
 
 ## Run locally
 

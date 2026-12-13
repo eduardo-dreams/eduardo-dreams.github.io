@@ -817,11 +817,13 @@ export function buildRoom(scene) {
 
   // an AeroPress and a coffee grinder on the floor, to the left of the dresser
   const coffeeKit = coffeeSet();
-  coffeeKit.position.set(-W / 2 + 0.32, 0, 1.13);
-  coffeeKit.rotation.y = Math.PI / 2 + 0.35; // facing into the room
-  coffeeKit.scale.setScalar(1.35);
+  // floating in the void behind you, a little to the left: easy to see once you turn around
+  coffeeKit.position.set(-0.85, 0.95, 2.55);
+  coffeeKit.rotation.set(0.25, Math.PI - 0.5, 0.15);
+  coffeeKit.scale.setScalar(1.5);
+  coffeeKit.userData.float = { bob: 0.07, sway: 0.18, speed: 0.5 }; // drifts gently while nobody holds it
   scene.add(coffeeKit);
-  addItem('coffee', coffeeKit, 0.48);
+  addItem('coffee', coffeeKit, 0.72);
 
   // the brain model on the dresser
   const brain = brainModel();

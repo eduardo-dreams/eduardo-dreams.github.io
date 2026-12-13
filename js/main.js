@@ -53,7 +53,7 @@ const HELD = {
   // the cube comes close and holds still, showing its front, right and top faces
   rubik:  { f: 0.8,  up: -0.06, tilt: 0.55, spin: 'fixed', spinAngle: -0.65, center: 0, hit: 0.2, scale: 1.3 },
   brain:  { f: 0.6,  up: 0.0,  tilt: 0.25, spin: 'full', center: 0.13, hit: 0.16, scale: 1.1 },
-  coffee: { f: 0.45, up: 0.15, tilt: 0.35, spin: 'sway', center: 0.14, hit: 0.22, scale: 1.1 },
+  coffee: { f: 0.4,  up: 0.1,  tilt: 0.3,  spin: 'sway', center: 0.14, hit: 0.22, scale: 0.85 },
   guitar: { f: 0.45, up: 0.0,  tilt: 0.0, spin: 'sway', center: 0.45, hit: 0.4,  scale: 1 },
   hat:    { f: 0.5,  up: 0.1,  tilt: 0.7, spin: 'full', center: 0.1,  hit: 0.42, scale: 1 },
   magic:  { f: 0.5,  up: 0.1,  tilt: 0.6, spin: 'sway', center: 0.12, hit: 0.38, scale: 1.2 },
@@ -103,6 +103,7 @@ const softGlows = items.filter((it) => GLOW_SIZE[it.key]).map((it, i) => {
   return { it, g, phase: i * 1.3 };
 });
 let softGlow = 0;
+const _gv = new THREE.Vector3();
 window.__dream = { camera, items, THREE, rubik }; // handy for debugging in the console
 
 function resize() {
@@ -265,6 +266,12 @@ function animateItems(dt, time) {
     const s = it.t * it.t * (3 - 2 * it.t); // smoothstep
     if (it.t === 0) {
       it.obj.position.copy(it.home); it.obj.quaternion.copy(it.homeQuat); it.obj.scale.copy(it.homeScale);
+      const fl = it.obj.userData.float;
+      if (fl) { // things floating in the void bob and turn slowly
+        it.obj.position.y += Math.sin(time * fl.speed * 1.7) * fl.bob;
+        it.obj.rotateY(Math.sin(time * fl.speed) * fl.sway);
+        it.obj.rotateZ(Math.sin(time * fl.speed * 0.8 + 1) * fl.sway * 0.4);
+      }
       if (it.needsReset) { rubik.reset(); it.needsReset = false; }
       continue;
     }
@@ -345,6 +352,7 @@ function frame() {
       const k = it.timesPicked || it.held ? 0 : softGlow;
       g.visible = k > 0.01;
       g.material.opacity = k * (0.3 + 0.1 * Math.sin(time * 1.4 + phase));
+      if (it.obj.userData.float && g.visible) g.position.copy(it.obj.localToWorld(_gv.set(0, HELD[it.key].center, 0)));
     });
     rubik.setGlow(cubeGlow, time);
     cloud.update(time, camera);

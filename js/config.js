@@ -2,7 +2,7 @@
 export const CONFIG = {
   // The 3 numbers that appear in the dream cloud once the Rubik's cube is solved.
   // Must match the combination of the physical lock.
-  code: ['4', '7', '2'],
+  code: ['4', '2', '7'],
 
   // What the rooster says once you are inside his dream, one after another.
   welcome: [

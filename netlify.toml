@@ -1,0 +1,4 @@
+# Netlify: publish only the website itself (not the README, screenshots, QR files or Blender sources).
+[build]
+  command = "rm -rf dist && mkdir dist && cp -r index.html style.css js vendor assets dist/ && rm -rf dist/assets/rooster/source"
+  publish = "dist"

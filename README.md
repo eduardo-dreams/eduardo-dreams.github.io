@@ -4,10 +4,11 @@ A small gift website you reach by scanning a QR code. It opens on Eduardo, a low
 
 ![Preview](docs/preview.png)
 
-## Publish on GitHub Pages
+## Publish on Netlify
 
-One-time setup in the repo on github.com: **Settings → Pages → Build and deployment → Source: "Deploy from a branch" → Branch: `claude/happy-hypatia-27als7`, folder `/ (root)` → Save.**
-After a minute the site is live at **https://trnk27.github.io/eduardo-dreams/**, and every push to that branch updates it. Point the QR code at that URL.
+The site is hosted on Netlify (free), connected to this repository: every push deploys automatically.
+`netlify.toml` tells Netlify to publish only the site files (no README, screenshots, QR files or Blender sources).
+Point the QR code at the Netlify address (or a custom domain added in Netlify).
 
 ## Run locally
 

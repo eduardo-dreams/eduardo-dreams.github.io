@@ -109,8 +109,12 @@ function bendPoint(rig, nod, p, out) {
 }
 
 /** Load a GLB and return its (single) mesh geometry in world space plus its texture. */
-async function loadModel(url) {
-  const gltf = await new GLTFLoader().loadAsync(url);
+async function loadModel(url, onProgress) {
+  const gltf = await new GLTFLoader().loadAsync(url, (e) => {
+    // some servers send no (or a compressed) length: fall back to the rough size of our GLBs
+    if (onProgress) onProgress(url, Math.min(1, e.loaded / (e.lengthComputable && e.total ? e.total : 180000)));
+  });
+  if (onProgress) onProgress(url, 1);
   gltf.scene.updateMatrixWorld(true);
   let found = null;
   gltf.scene.traverse((o) => { if (o.isMesh && !found) found = o; });
@@ -122,15 +126,15 @@ async function loadModel(url) {
 
 /**
  * Returns { group, mesh, setNod(angle), setEyesClosed(bool) }.
- * kind: 'sitting' | 'standing'
+ * kind: 'sitting' | 'standing'; onProgress(url, fraction) reports the model downloads.
  */
-export async function createRooster(kind) {
+export async function createRooster(kind, onProgress) {
   const cfg = (CONFIG.rooster3d || {})[kind];
   let geo, asleepGeo = null, map = null, rig;
   if (cfg && cfg.url) {
     try {
-      ({ geo, map } = await loadModel(cfg.url));
-      if (cfg.asleepUrl) asleepGeo = (await loadModel(cfg.asleepUrl)).geo;
+      ({ geo, map } = await loadModel(cfg.url, onProgress));
+      if (cfg.asleepUrl) asleepGeo = (await loadModel(cfg.asleepUrl, onProgress)).geo;
       rig = cfg.rig || STANDIN_RIG[kind];
     } catch (e) { console.warn('rooster model failed, using stand-in', e); geo = null; }
   }

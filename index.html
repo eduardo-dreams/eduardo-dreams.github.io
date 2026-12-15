@@ -26,6 +26,32 @@
 
   <div id="flash"></div>
 
+  <!-- Loading bar: shows at once (before three.js and the rooster models arrive), gone when Eduardo appears -->
+  <div id="loader"><div id="loader-bar"></div></div>
+  <script>
+    (function () {
+      var el = document.getElementById('loader'), barEl = document.getElementById('loader-bar');
+      var N = 14, cells = [];
+      for (var i = 0; i < N; i++) cells.push(barEl.appendChild(document.createElement('b')));
+      var real = 0, shown = 0, finished = false, t0 = performance.now();
+      function tick(now) {
+        // while the code downloads there is nothing to measure: creep slowly towards a third
+        var creep = 0.33 * (1 - Math.exp(-(now - t0) / 2500));
+        var target = finished ? 1 : Math.max(real, creep);
+        shown += (target - shown) * (finished ? 0.25 : 0.08);
+        var lit = Math.round(shown * N);
+        for (var i = 0; i < N; i++) cells[i].className = i < lit ? 'on' : '';
+        if (finished && lit >= N) { setTimeout(function () { el.classList.add('gone'); }, 150); return; }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+      window.__loader = {
+        progress: function (p) { real = Math.max(real, Math.min(1, p)); },
+        done: function () { finished = true; },
+      };
+    })();
+  </script>
+
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

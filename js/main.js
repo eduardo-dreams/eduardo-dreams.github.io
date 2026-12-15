@@ -37,11 +37,28 @@ const cloud = createCodeCloud(scene, CONFIG.code, room.cloudRest);
 const intro = createIntro({ renderer, roomScene: scene, roomEye: EYE, onArrive: () => enterRoom() });
 const hud = createHudRooster($('pop-rooster'));
 
-// the real (or stand-in) 3D rooster: sitting and dozing in the intro, standing next to the speech bubble
-Promise.all([createRooster('sitting'), createRooster('standing')]).then(([sitting, standing]) => {
+// the real (or stand-in) 3D rooster: sitting and dozing in the intro, standing next to the speech bubble.
+// The loading bar (index.html) covers the page until he is there: the code is in by now (a third),
+// the rooster downloads fill the rest.
+const loader = window.__loader || { progress() {}, done() {} };
+const modelUrls = ['sitting', 'standing'].flatMap((k) => {
+  const c = (CONFIG.rooster3d || {})[k] || {};
+  return [c.url, c.asleepUrl].filter(Boolean);
+});
+const modelProgress = {};
+function onModelProgress(url, f) {
+  modelProgress[url] = f;
+  const sum = modelUrls.reduce((a, u) => a + (modelProgress[u] || 0), 0);
+  loader.progress(0.33 + 0.62 * (modelUrls.length ? sum / modelUrls.length : 1));
+}
+loader.progress(0.33);
+Promise.all([createRooster('sitting', onModelProgress), createRooster('standing', onModelProgress)]).then(([sitting, standing]) => {
   intro.setRooster(sitting);
   hud.setRooster(standing);
-}).catch((e) => console.error('rooster failed to load', e));
+}).catch((e) => console.error('rooster failed to load', e)).finally(() => {
+  // let him render once, then fade the room in and the bar out
+  requestAnimationFrame(() => { canvas.classList.add('on'); loader.done(); });
+});
 // soft light from the viewer so things you hold up are never in shadow
 const headlight = new THREE.PointLight('#ffe2c4', 1.4, 2.2, 1.2);
 camera.add(headlight);
@@ -361,7 +378,6 @@ function frame() {
   }
   requestAnimationFrame(frame);
 }
-canvas.classList.add('on');
 frame();
 document.title = CONFIG.labels.pageTitle;
 startGyro(); // listen during the intro already, so tilt is ready on arrival
